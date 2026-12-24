@@ -1,30 +1,30 @@
 // =================================================
-// engine.js · 10개국어 음성 + 저작권 프리 캐롤/민요 10곡 + AI 자유대화 + 2027 소원 시스템
+// engine.js · 10개국어 음성 + 도시 도착 즉시 캐롤/민요 자동연속재생 + 노래 설명 대화 + AI 자유대화
 // =================================================
 const WORLD_SPOTS = [
   { id:'kr', flag:'🇰🇷', name:'정동진', country:'한국', lat:37.69, lon:129.03, lang:'ko-KR', langName:'한국어',
-    outfit:'까만 롱패딩 + 빨간 목도리 + 하얀 비니', ceremony:'동해 바다 향해 소원 외치기 & 붉은 해돋이',
-    songName:'전통 아리랑 오르골 & 새해 타종', missionLabel:'🕊️ 갈매기에게 먹이 주기',
-    npc:{ name:'박 역장님', badge:'정동진', greet:'안녕하세요! 새해 복 많이 받으세요! 2027년 첫 해돋이 보러 오셨군요!', greetRd:'안-녕하세요! 새해 복 많이 받으세요!', greetKo:'한국어 새해 첫인사!',
-      carolAsk:'해가 뜨기 전에 우리나라 아리랑 오르골 선율 한번 들어보실래요?', carolRd:'아리랑 오르골 선율 들어보실래요?', carolKo:'한국 전통 아리랑 오르골 감상!',
+    outfit:'까만 롱패딩 + 빨간 목도리', ceremony:'동해 바다 향해 소원 외치기 & 타종',
+    songName:'전통 아리랑 오르골', missionLabel:'🕊️ 갈매기에게 먹이 주기',
+    npc:{ name:'박 역장님', badge:'정동진', greet:'안녕하세요! 새해 복 많이 받으세요! 지금 정동진에 흐르는 멜로디 들리시나요?', greetRd:'안녕하세요! 새해 복 많이 받으세요!', greetKo:'한국어 새해 첫인사!',
+      carolAsk:'지금 계속 흐르는 이 노래는 우리나라 대표 민요 「아리랑」이에요! 기쁠 때도, 새해 소원을 빌 때도 마음을 따뜻하게 이어주는 노래랍니다.', carolRd:'아리랑은 우리 마음을 이어주는 민요예요!', carolKo:'지금 흐르는 노래(아리랑) 소개!',
       wishLine:'2027년엔 우리 모두 건강하고 웃을 일만 가득하길 빌어요!', wishRd:'2027년엔 건강하고 웃을 일만 가득하길!', wishKo:'역장님의 2027년 소원',
       q:'동해 바다에서 새해 첫인사로 가장 따뜻한 말은 무엇일까요?',
       opts:[{nat:'새해 복 많이 받으세요! 소원 이루어지길!',rd:'새해 복 많이 받으세요!',ko:'따뜻한 새해 인사!',ok:true},{nat:'메리 추석입니다!',rd:'메리 추석!',ko:'계절이 달라요!'},{nat:'안녕히 주무세요!',rd:'안녕히 주무세요!',ko:'아침 해돋이예요!'}] }
   },
   { id:'us', flag:'🇺🇸', name:'뉴욕 타임스퀘어', country:'미국', lat:40.76, lon:-73.98, lang:'en-US', langName:'영어',
-    outfit:'루돌프 못생긴 크리스마스 니트 + 털 귀마개', ceremony:'5·4·3·2·1 볼 드롭 카운트다운 & 불꽃놀이!',
+    outfit:'루돌프 못생긴 크리스마스 니트 + 빨간 리본', ceremony:'5·4·3·2·1 볼 드롭 카운트다운 & 불꽃놀이!',
     songName:'Jingle Bells (징글벨) 오르골', missionLabel:'🐶 브루클린 강아지 쓰다듬기',
-    npc:{ name:'Emma (엠마)', badge:'뉴요커', greet:'Merry Christmas! Happy New Year 2027! Welcome to Times Square!', greetRd:'메리 크리스마스! 해피 뉴 이어 2027!', greetKo:'메리 크리스마스! 2027 새해 복 많이 받으세요! 타임스퀘어에 온 걸 환영해요!',
-      carolAsk:'Would you like to listen to our classic Christmas carol, Jingle Bells?', carolRd:'우쥬 라이크 투 리슨 투 징글벨스?', carolKo:'우리나라 대표 캐롤 징글벨 한번 들어볼래요?',
+    npc:{ name:'Emma (엠마)', badge:'뉴요커', greet:'Merry Christmas! Happy New Year 2027! Can you hear the music playing?', greetRd:'메리 크리스마스! 해피 뉴 이어 2027! 캔 유 히어 더 뮤직?', greetKo:'메리 크리스마스! 2027 새해 복 많이 받으세요! 지금 흐르는 음악 들리시나요?',
+      carolAsk:'This song is Jingle Bells, written in 1857! We play it every winter in New York to celebrate snow and new beginnings!', carolRd:'디스 송 이즈 징글 벨스, 위 플레이 잇 에브리 윈터 인 뉴욕!', carolKo:'지금 흐르는 노래는 1857년에 만들어진 「징글벨」이에요! 뉴욕의 겨울과 새 출발을 축하하며 늘 틀죠!',
       wishLine:'My 2027 wish is peace, joy, and bright dreams for everyone!', wishRd:'마이 2027 위시 이즈 피스 앤 조이!', wishKo:'내 2027년 소원은 모두의 평화와 기쁨, 빛나는 꿈이에요!',
       q:'타임스퀘어 카운트다운이 끝나고 외치는 새해 인사는?',
       opts:[{nat:'Happy New Year 2027! May all your wishes come true!',rd:'해피 뉴 이어 2027! 메이 올 유어 위시스 컴 트루!',ko:'2027 새해 복 많이 받으세요! 모든 소원이 이루어지길!',ok:true},{nat:'Good night, see you tomorrow!',rd:'굿 나잇!',ko:'잘 자요 내일 봐요!'},{nat:'Where is the subway?',rd:'웨어 이즈 더 서브웨이?',ko:'지하철이 어디예요?'}] }
   },
   { id:'pe', flag:'🇵🇪', name:'마추픽추', country:'페루', lat:-13.16, lon:-72.54, lang:'es-ES', langName:'스페인어',
     outfit:'알록달록 안데스 전통 판초 + 출로 모자', ceremony:'태양의 문에서 잉카 햇살 맞으며 소원 빌기',
-    songName:'El Cóndor Pasa (철새는 날아가고) 팬플루트', missionLabel:'🦙 복슬복슬 알파카 쓰다듬기',
+    songName:'El Cóndor Pasa (철새는 날아가고)', missionLabel:'🦙 복슬복슬 알파카 쓰다듬기',
     npc:{ name:'Mateo (마테오)', badge:'안데스', greet:'¡Hola! ¡Feliz Navidad y Feliz Año Nuevo!', greetRd:'올라! 펠리스 나비다드 이 펠리스 아뇨 누에보!', greetKo:'안녕! 메리 크리스마스 그리고 새해 복 많이 받으세요!',
-      carolAsk:'¿Quieres escuchar la flauta andina, El Cóndor Pasa?', carolRd:'끼에레스 에스쿠차르 엘 콘도르 파사?', carolKo:'안데스 팬플루트 명곡 철새는 날아가고를 들어볼래요?',
+      carolAsk:'Esta melodía es "El Cóndor Pasa", una canción sagrada de los Andes de 1913 que simboliza la libertad!', carolRd:'에스타 멜로디아 에스 엘 콘도르 파사, 심볼리사 라 리베르타드!', carolKo:'지금 흐르는 음악은 자유를 상징하는 1913년 안데스의 대표 명곡 「철새는 날아가고」예요!',
       wishLine:'¡Que el sol de los Andes cumpla todos tus deseos en 2027!', wishRd:'께 엘 솔 델 로스 안데스 꿈플라 뚜스 데세오스!', wishKo:'안데스의 태양이 2027년 당신의 모든 소원을 이뤄주길!',
       q:'스페인어로 "메리 크리스마스 & 새해 복 많이 받으세요!"는?',
       opts:[{nat:'¡Feliz Navidad y Feliz Año Nuevo 2027!',rd:'펠리스 나비다드 이 펠리스 아뇨 누에보!',ko:'메리 크리스마스 & 2027 새해 복 많이 받으세요!',ok:true},{nat:'¡Buenas noches!',rd:'부에나스 노체스!',ko:'안녕히 주무세요!'},{nat:'¿Cuánto cuesta?',rd:'꾸안또 꾸에스타?',ko:'얼마예요?'}] }
@@ -33,7 +33,7 @@ const WORLD_SPOTS = [
     outfit:'화이트 크로셰 버킷햇 + 베이지 플리스 + 스카프', ceremony:'소원 적은 붉은 천등(天燈) 하늘로 날리기!',
     songName:'望春風 (망춘풍) 오르골', missionLabel:'🍵 따뜻한 아리산 우롱차 마시기',
     npc:{ name:'小明 (샤오밍)', badge:'아리산', greet:'你好！聖誕快樂！新年快樂！阿里山的日出超美！', greetRd:'니하오! 성딴 콰일러! 신니엔 콰일러! 아리산 더 르추 차오 메이!', greetKo:'안녕하세요! 메리 크리스마스! 새해 복 많이 받으세요! 아리산 일출 정말 예쁘죠!',
-      carolAsk:'要不要聽聽台灣最溫柔的經典老歌「望春風」？', carolRd:'야오부야오 팅팅 타이완 쭈이 원러우 더 왕춘펑?', carolKo:'대만의 가장 따뜻한 전통 명곡 망춘풍 오르골 들어볼래요?',
+      carolAsk:'這首是台灣一九三三年最溫柔的經典老歌「望春風」，大家都喜歡聽著它迎接日出！', carolRd:'쩌 서우 스 타이완 1933니엔 더 찡디엔 라오거 왕춘펑!', carolKo:'지금 흐르는 노래는 1933년 대만의 가장 따뜻한 명곡 「망춘풍」이에요, 일출 보며 늘 듣죠!',
       wishLine:'祝你2027年願望成真，平安健康！', wishRd:'주 니 2027니엔 위엔왕 청전, 핑안 찌엔캉!', wishKo:'2027년 소원 성취하고 평안·건강하시길 빌어요!',
       q:'대만어로 "새해 복 많이 받으세요! 소원 성취하세요!"는?',
       opts:[{nat:'新年快樂！祝你願望成真！',rd:'신니엔 콰일러! 주 니 위엔왕 청전!',ko:'새해 복 많이 받으세요! 소원 성취하세요!',ok:true},{nat:'不要香菜謝謝！',rd:'부야오 샹차이 시에시에!',ko:'고수 빼주세요 감사합니다!'},{nat:'請問幾點？',rd:'칭원 지디엔?',ko:'몇 시예요?'}] }
@@ -42,7 +42,7 @@ const WORLD_SPOTS = [
     outfit:'눈꽃 노르딕 겨울 니트 + 빨간 방울 모자', ceremony:'핑크빛 설산 향해 메아리 외치고 촛불 켜기',
     songName:'Stille Nacht (고요한 밤) 차임벨', missionLabel:'⛄ 알프스 눈사람 완성하기',
     npc:{ name:'Hans (한스)', badge:'알프스', greet:'Hallo! Frohe Weihnachten und ein frohes neues Jahr!', greetRd:'할로! 프로에 바이나흐텐 운트 아인 프로에스 노이에스 야르!', greetKo:'안녕! 메리 크리스마스 그리고 행복한 새해 되세요!',
-      carolAsk:'Möchtest du das Weihnachtslied "Stille Nacht" hören?', carolRd:'뫼히테스트 두 스틸레 나흐트 회렌?', carolKo:'알프스에서 탄생한 캐롤 "고요한 밤 거룩한 밤" 들어볼래요?',
+      carolAsk:'Du hörst gerade "Stille Nacht", ein altes Alpen-Weihnachtslied von 1818 für Frieden und Ruhe!', carolRd:'두 회어스트 스틸레 나흐트, 아인 알테스 알펜 바이나흐츠리트!', carolKo:'지금 흐르는 캐롤은 1818년 알프스에서 탄생한 「고요한 밤 거룩한 밤」이에요!',
       wishLine:'Ich wünsche dir Glück und Gesundheit für 2027!', wishRd:'이히 뷘셰 디어 글뤽 운트 게준트하이트!', wishKo:'2027년 당신에게 행운과 건강이 함께하길 빌어요!',
       q:'독일어로 "메리 크리스마스, 행복한 새해!"는?',
       opts:[{nat:'Frohe Weihnachten und frohes neues Jahr!',rd:'프로에 바이나흐텐 운트 프로에스 노이에스 야르!',ko:'메리 크리스마스, 새해 복 많이 받으세요!',ok:true},{nat:'Entschuldigung!',rd:'엔슐디궁!',ko:'실례합니다!'},{nat:'Ich habe Hunger!',rd:'이히 하베 훙어!',ko:'배고파요!'}] }
@@ -51,7 +51,7 @@ const WORLD_SPOTS = [
     outfit:'버건디 베레모 + 카멜 울 롱코트 + 머플러', ceremony:'성당 앞 봉헌초 켜고 감동 2027 소원 빌기',
     songName:'Les Anges dans nos campagnes (천사들의 노래가)', missionLabel:'🎨 거리 화가 초상화 받기',
     npc:{ name:'Chloé (클로에)', badge:'파리', greet:'Bonjour! Joyeux Noël et Bonne Année 2027!', greetRd:'봉주르! 주아유 노엘 에 본 아네 2027!', greetKo:'안녕하세요! 메리 크리스마스 그리고 2027 새해 복 많이 받으세요!',
-      carolAsk:'Veux-tu écouter un chant de Noël français?', carolRd:'뵈 튀 에꾸떼 앙 샹 드 노엘 프랑세?', carolKo:'프랑스 전통 크리스마스 캐롤 들어볼래요?',
+      carolAsk:'C’est "Les Anges dans nos campagnes", un célèbre chant de Noël français très joyeux!', carolRd:'세 레 앙쥬 당 노 깡빠뉴, 앙 샹 드 노엘 프랑세!', carolKo:'지금 흐르는 곡은 프랑스의 전통 캐롤 「천사들의 노래가」예요! 온 파리가 사랑하는 노래죠!',
       wishLine:'Fais un vœu devant Paris, que ton rêve brille en 2027!', wishRd:'페 앙 뵈 드방 파리!', wishKo:'파리 앞에서 소원을 빌어요, 2027년 당신의 꿈이 빛나길!',
       q:'프랑스어로 "메리 크리스마스 & 새해 복 많이 받으세요!"는?',
       opts:[{nat:'Joyeux Noël et Bonne Année 2027!',rd:'주아유 노엘 에 본 아네 2027!',ko:'메리 크리스마스 & 2027 새해 복 많이 받으세요!',ok:true},{nat:'Un café, s’il vous plaît!',rd:'앙 카페, 실 부 플레!',ko:'커피 한 잔 주세요!'},{nat:'Au revoir!',rd:'오 르부아르!',ko:'안녕히 가세요!'}] }
@@ -60,7 +60,7 @@ const WORLD_SPOTS = [
     outfit:'하얀 리넨 원피스 + 파란 리본 밀짚모자', ceremony:'하얀 종탑의 종(Bell)을 댕~ 울리며 소원!',
     songName:'지중해 어쿠스틱 기타 선율', missionLabel:'🏊 에게해 절벽 바다 수영하기!',
     npc:{ name:'Nikos (니코스)', badge:'산토리니', greet:'Γεια σου! Καλά Χριστούγεννα και Καλή Χρονιά!', greetRd:'야수! 칼라 크리스투게나 케 칼리 흐로니아!', greetKo:'안녕! 메리 크리스마스 그리고 새해 복 많이 받으세요!',
-      carolAsk:'Θέλεις να ακούσεις μουσική του Αιγαίου;', carolRd:'텔리스 나 아쿠시스 무시끼 투 에게우?', carolKo:'청량한 에게해 기타 선율을 들어볼래요?',
+      carolAsk:'Αυτή η μελωδία θυμίζει το γαλάζιο Αιγαίο και τις χαρούμενες γιορτές μας!', carolRd:'아프티 이 멜로디아 티미지 토 갈라지오 에게오!', carolKo:'지금 흐르는 멜로디는 푸른 에게해의 햇살과 따뜻한 축제를 닮은 전통 선율이에요!',
       wishLine:'Εύχομαι το 2027 να είναι φωτεινό σαν το Αιγαίο!', wishRd:'에프호메 토 2027 나 이네 포티노!', wishKo:'2027년이 에게해처럼 환하게 빛나길 빌어요!',
       q:'그리스어로 "새해 복 많이 받으세요!"는?',
       opts:[{nat:'Καλή Χρονιά! Ευχαριστώ!',rd:'칼리 흐로니아! 에프하리스토!',ko:'새해 복 많이 받으세요! 감사합니다!',ok:true},{nat:'Καληνύχτα!',rd:'칼리니흐타!',ko:'안녕히 주무세요!'},{nat:'Νερό παρακαλώ!',rd:'네로 파라칼로!',ko:'물 좀 주세요!'}] }
@@ -69,7 +69,7 @@ const WORLD_SPOTS = [
     outfit:'테라코타 보헤미안 숄 가디건 + 브라운 부츠', ceremony:'파란 악마의 눈 부적 걸고 열기구 새벽 소원!',
     songName:'Üsküdar’a Gider İken 전통 선율', missionLabel:'🐈 카파도키아 길고양이 쓰다듬기',
     npc:{ name:'Emre (엠레)', badge:'카파도키아', greet:'Merhaba! Mutlu Noeller ve Mutlu Yıllar 2027!', greetRd:'메르하바! 무틀루 노엘레르 베 무틀루 일라르!', greetKo:'안녕하세요! 메리 크리스마스 그리고 2027 새해 복 많이 받으세요!',
-      carolAsk:'Geleneksel Türk müziğini dinlemek ister misin?', carolRd:'겔레넥셀 튀르크 뮤지이니 딘레멕 이스떼르 미신?', carolKo:'신비로운 튀르키예 전통 멜로디를 들어볼래요?',
+      carolAsk:'Bu müzik ünlü Türk halk şarkısı "Üsküdar’a Gider İken"! Herkes bu melodiyi çok sever!', carolRd:'부 뮤직 윈뤼 튀르크 할크 샤르크스 위스퀴다라!', carolKo:'지금 나오는 곡은 튀르키예의 대표 전통 민요 「위스퀴다르 가는 길」이에요! 열기구 볼 때 최고죠!',
       wishLine:'2027 yılında bütün dileklerin gerçek olsun!', wishRd:'2027 일른따 뷔튄 딜렉레린 게르첵 올순!', wishKo:'2027년에 당신의 모든 소원이 현실이 되기를!',
       q:'튀르키예어로 "새해 복 많이 받으세요! 소원이 이루어지길!"은?',
       opts:[{nat:'Mutlu Yıllar! Dileğin gerçek olsun!',rd:'무틀루 일라르! 딜레인 게르첵 올순!',ko:'새해 복 많이 받으세요! 소원이 이루어지길!',ok:true},{nat:'Bir çay lütfen!',rd:'비르 차이 뤼트펜!',ko:'홍차 한 잔 주세요!'},{nat:'Güle güle!',rd:'귈레 귈레!',ko:'안녕히 가세요!'}] }
@@ -78,7 +78,7 @@ const WORLD_SPOTS = [
     outfit:'꽃무늬 겨울 기모노 + 진남색 하오리 코트', ceremony:'박수 두 번(짝! 짝!) 치고 에마 소원패 걸기',
     songName:'さくら (사쿠라) 정월 고토 선율', missionLabel:'🐕 귀여운 시바견 쓰다듬기',
     npc:{ name:'結衣 (유이)', badge:'후지산', greet:'こんにちは！メリークリスマス！あけましておめでとうございます！', greetRd:'곤니치와! 메리 크리스마스! 아케마시테 오메데토 고자이마스!', greetKo:'안녕하세요! 메리 크리스마스! 새해 복 많이 받으세요!',
-      carolAsk:'日本の伝統的なお正月のメロディを聴きますか？', carolRd:'니혼노 덴토테키나 오쇼가츠노 메로디오 키키마스카?', carolKo:'일본 전통 정월 고토 멜로디를 들어보실래요?',
+      carolAsk:'今流れているのは日本の伝統曲「さくら」です。お正月の富士山にぴったりの音色です！', carolRd:'이마 나가레테이루노와 니혼노 덴토쿄쿠 사쿠라데스!', carolKo:'지금 흐르는 곡은 일본 전통 곡 「사쿠라」예요! 새해 첫 후지산과 정말 잘 어울리죠!',
       wishLine:'2027年、あなたの願いが叶いますように！', wishRd:'2027넨, 아나타노 네가이가 카나이마스요니!', wishKo:'2027년, 당신의 소원이 꼭 이루어지기를!',
       q:'일본어로 "새해 복 많이 받으세요!"는?',
       opts:[{nat:'あけましておめでとうございます！',rd:'아케마시테 오메데토 고자이마스!',ko:'새해 복 많이 받으세요!',ok:true},{nat:'いただきます！',rd:'이타다키마스!',ko:'잘 먹겠습니다!'},{nat:'おやすみなさい！',rd:'오야스미나사이!',ko:'안녕히 주무세요!'}] }
@@ -87,7 +87,7 @@ const WORLD_SPOTS = [
     outfit:'코랄 트로피컬 탑 + 전통 바틱 사롱 + 꽃핀', ceremony:'물 위에 꽃잎과 촛불(차낭 사리) 띄우기!',
     songName:'발리 전통 가믈란 명상 선율', missionLabel:'🏊 열대 에메랄드 바다 수영하기!',
     npc:{ name:'Agung (아궁)', badge:'발리', greet:'Halo! Selamat Natal dan Selamat Tahun Baru 2027!', greetRd:'할로! 슬라맛 나탈 단 슬라맛 따훈 바루 2027!', greetKo:'안녕! 메리 크리스마스 그리고 2027 새해 복 많이 받으세요!',
-      carolAsk:'Mau dengar musik tradisional Gamelan Bali yang damai?', carolRd:'마우 등아르 무식 가믈란 발리 양 다마이?', carolKo:'평화로운 발리 전통 가믈란 선율을 들어볼래요?',
+      carolAsk:'Ini adalah suara Gamelan Bali yang damai, sering dimainkan untuk doa dan kedamaian di pura!', carolRd:'이니 아달라 수아라 가믈란 발리 양 다마이!', carolKo:'지금 흐르는 소리는 발리 사원에서 평화와 소원을 빌 때 연주하는 전통 「가믈란」 선율이에요!',
       wishLine:'Semoga semua harapanmu di tahun 2027 terkabul!', wishRd:'스모가 스무아 하라판무 떼르까불!', wishKo:'2027년 당신의 모든 소망이 이루어지길!',
       q:'인도네시아어로 "메리 크리스마스 & 새해 복 많이 받으세요!"는?',
       opts:[{nat:'Selamat Natal dan Selamat Tahun Baru!',rd:'슬라맛 나탈 단 슬라맛 따훈 바루!',ko:'메리 크리스마스 & 새해 복 많이 받으세요!',ok:true},{nat:'Terima kasih!',rd:'떼리마 까시!',ko:'감사합니다!'},{nat:'Sampai jumpa!',rd:'삼파이 줌파!',ko:'또 만나요!'}] }
@@ -97,48 +97,47 @@ const WORLD_SPOTS = [
 function getSpot(id) { return WORLD_SPOTS.find(s => s.id === id) || WORLD_SPOTS[0]; }
 
 // =================================================
-// 🎵 10개국 저작권 프리 오르골·캐롤·전통 멜로디 신시사이저
+// 🎵 10개국 저작권 프리 오르골·캐롤·전통 멜로디 (도착 즉시 자동 연속 재생!)
 // =================================================
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let actx = null, musicOn = false, musicTimer = null, musicStep = 0;
 
 const MELODIES = {
-  kr: { wave:'sine', notes:[[392,0.45],[440,0.45],[392,0.3],[440,0.15],[523,0.45],[587,0.45],[659,0.6],[587,0.3],[523,0.45],[440,0.45],[392,0.75]] }, // 아리랑
-  us: { wave:'triangle', notes:[[659,0.22],[659,0.22],[659,0.44],[659,0.22],[659,0.22],[659,0.44],[659,0.22],[784,0.22],[523,0.32],[587,0.14],[659,0.7],[698,0.22],[698,0.22],[698,0.32],[698,0.14],[698,0.22],[659,0.22],[659,0.22],[659,0.22],[587,0.22],[587,0.22],[659,0.22],[587,0.44],[784,0.44]] }, // Jingle Bells
-  pe: { wave:'sine', notes:[[330,0.25],[440,0.35],[494,0.2],[523,0.35],[587,0.2],[659,0.6],[784,0.35],[659,0.65],[587,0.35],[523,0.45],[440,0.7]] }, // El Condor Pasa
-  tw: { wave:'sine', notes:[[392,0.35],[440,0.2],[523,0.45],[587,0.35],[659,0.45],[587,0.2],[523,0.45],[440,0.35],[392,0.55],[440,0.35],[523,0.65]] }, // 望春風 감성
-  ch: { wave:'sine', notes:[[392,0.45],[440,0.18],[392,0.35],[330,0.75],[392,0.45],[440,0.18],[392,0.35],[330,0.75],[587,0.55],[587,0.3],[494,0.75],[523,0.55],[523,0.3],[392,0.75]] }, // Stille Nacht
-  fr: { wave:'triangle', notes:[[587,0.3],[587,0.3],[587,0.3],[698,0.45],[659,0.2],[587,0.45],[587,0.3],[523,0.3],[587,0.3],[698,0.45],[587,0.65]] }, // Les Anges
-  gr: { wave:'triangle', notes:[[440,0.28],[523,0.28],[587,0.28],[659,0.45],[587,0.28],[523,0.28],[494,0.45],[440,0.55]] },
-  tr: { wave:'triangle', notes:[[440,0.3],[494,0.3],[523,0.3],[587,0.45],[523,0.25],[494,0.25],[440,0.35],[415,0.35],[440,0.6]] },
-  jp: { wave:'sine', notes:[[440,0.45],[440,0.45],[494,0.75],[440,0.45],[440,0.45],[494,0.75],[440,0.35],[494,0.35],[523,0.35],[494,0.35],[440,0.35],[494,0.25],[440,0.25],[349,0.75]] }, // Sakura
-  id: { wave:'sine', notes:[[523,0.3],[659,0.3],[784,0.3],[988,0.45],[784,0.3],[659,0.3],[587,0.45],[523,0.6]] } // Gamelan
+  kr: { wave:'sine', notes:[[392,0.5],[440,0.5],[392,0.3],[440,0.2],[523,0.5],[587,0.45],[659,0.65],[587,0.35],[523,0.5],[440,0.5],[392,0.9],[587,0.5],[659,0.5],[784,0.65],[659,0.35],[587,0.5],[523,0.5],[440,0.9]] }, // 아리랑
+  us: { wave:'triangle', notes:[[659,0.24],[659,0.24],[659,0.48],[659,0.24],[659,0.24],[659,0.48],[659,0.24],[784,0.24],[523,0.34],[587,0.16],[659,0.72],[698,0.24],[698,0.24],[698,0.34],[698,0.16],[698,0.24],[659,0.24],[659,0.24],[659,0.24],[587,0.24],[587,0.24],[659,0.24],[587,0.48],[784,0.52]] }, // Jingle Bells
+  pe: { wave:'sine', notes:[[330,0.26],[440,0.38],[494,0.22],[523,0.38],[587,0.22],[659,0.62],[784,0.38],[659,0.65],[587,0.38],[523,0.48],[440,0.8]] },
+  tw: { wave:'sine', notes:[[392,0.38],[440,0.22],[523,0.48],[587,0.38],[659,0.48],[587,0.22],[523,0.48],[440,0.38],[392,0.58],[440,0.38],[523,0.72]] },
+  ch: { wave:'sine', notes:[[392,0.48],[440,0.2],[392,0.36],[330,0.78],[392,0.48],[440,0.2],[392,0.36],[330,0.78],[587,0.56],[587,0.3],[494,0.78],[523,0.56],[523,0.3],[392,0.82]] }, // Stille Nacht
+  fr: { wave:'triangle', notes:[[587,0.32],[587,0.32],[587,0.32],[698,0.48],[659,0.22],[587,0.48],[587,0.32],[523,0.32],[587,0.32],[698,0.48],[587,0.7]] },
+  gr: { wave:'triangle', notes:[[440,0.3],[523,0.3],[587,0.3],[659,0.48],[587,0.3],[523,0.3],[494,0.48],[440,0.62]] },
+  tr: { wave:'triangle', notes:[[440,0.32],[494,0.32],[523,0.32],[587,0.48],[523,0.26],[494,0.26],[440,0.38],[415,0.38],[440,0.65]] },
+  jp: { wave:'sine', notes:[[440,0.48],[440,0.48],[494,0.78],[440,0.48],[440,0.48],[494,0.78],[440,0.36],[494,0.36],[523,0.36],[494,0.36],[440,0.36],[494,0.26],[440,0.26],[349,0.82]] },
+  id: { wave:'sine', notes:[[523,0.34],[659,0.34],[784,0.34],[988,0.48],[784,0.34],[659,0.34],[587,0.48],[523,0.68]] }
 };
 
 function unlockAudio() {
   if (!actx) actx = new AudioCtx(); if (actx.state === 'suspended') actx.resume();
   if ('speechSynthesis' in window) try { const w = new SpeechSynthesisUtterance(''); w.volume = 0; speechSynthesis.speak(w); } catch (e) {}
 }
-function playTone(freq, dur, wave = 'sine', vol = 0.09) {
+function playTone(freq, dur, wave = 'sine', vol = 0.068) {
   if (!actx) actx = new AudioCtx(); if (actx.state === 'suspended') actx.resume();
   const now = actx.currentTime;
   [1, 2].forEach((m, i) => {
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = i === 0 ? wave : 'sine'; o.frequency.setValueAtTime(freq * m, now);
-    g.gain.setValueAtTime(i === 0 ? vol : vol * 0.25, now);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.5);
-    o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + dur + 0.55);
+    g.gain.setValueAtTime(i === 0 ? vol : vol * 0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.52);
+    o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + dur + 0.56);
   });
 }
 function playSfx(type) {
   if (!actx) actx = new AudioCtx(); if (actx.state === 'suspended') actx.resume();
-  const now = actx.currentTime;
   if (type === 'select') playTone(587, 0.12, 'triangle', 0.08);
   else if (type === 'jump') playTone(392, 0.12, 'sine', 0.07);
   else if (type === 'wrong') playTone(220, 0.18, 'triangle', 0.08);
   else if (type === 'good') { [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.09), i * 85)); }
   else if (type === 'bell') { playTone(523, 1.4, 'sine', 0.14); playTone(1046, 0.9, 'triangle', 0.06); }
-  else if (type === 'fanfare') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'triangle', 0.11), i * 110)); }
+  else if (type === 'fanfare') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'triangle', 0.1), i * 110)); }
 }
 function startCityMusic(spotId) {
   unlockAudio(); stopCityMusic(); musicOn = true; musicStep = 0;
@@ -147,20 +146,18 @@ function startCityMusic(spotId) {
   const tick = () => {
     if (!musicOn) return;
     const [f, d] = m.notes[musicStep % m.notes.length];
-    playTone(f, d, m.wave, 0.075); musicStep++;
-    musicTimer = setTimeout(tick, d * 950);
+    playTone(f, d, m.wave, 0.065); musicStep++;
+    musicTimer = setTimeout(tick, d * 940);
   };
   tick();
 }
 function stopCityMusic() {
   musicOn = false; clearTimeout(musicTimer);
-  const btn = document.getElementById('music-btn'); if (btn) { btn.classList.remove('on'); btn.textContent = '🎵 캐롤/음악'; }
+  const btn = document.getElementById('music-btn'); if (btn) { btn.classList.remove('on'); btn.textContent = '🎵 음악 OFF'; }
 }
 function toggleCityMusic() { if (musicOn) stopCityMusic(); else if (currentSpot) startCityMusic(currentSpot.id); }
 
-// =================================================
-// 🗣️ 10개국어 Web Speech 엔진 (속도 조절 + 끊김 방지!)
-// =================================================
+// 10개국어 Web Speech 엔진
 const SPEEDS = [{ m: 0.78, l: '🐢 느리게' }, { m: 0.58, l: '🐌 아주느림' }, { m: 1.0, l: '⚡ 보통' }];
 let speedIdx = 0, speechSeq = 0, speechTimer = null, cachedVoices = [];
 if ('speechSynthesis' in window) { const lv = () => { cachedVoices = speechSynthesis.getVoices(); }; lv(); speechSynthesis.onvoiceschanged = lv; }
@@ -179,10 +176,7 @@ function speakLang(text, langCode, onDone = null) {
   try { speechSynthesis.speak(u); } catch (e) { fin(); }
 }
 
-// =================================================
-// 💾 저장 상태 & 프로필 & 2027 소원 타임캡슐
-// =================================================
-const SAVE_KEY = 'wish2027_v1', AI_KEY_STORE = 'taiwan_gemini_api_key'; // 대만 게임과 AI 키 자동 공유!!
+const SAVE_KEY = 'wish2027_v1', AI_KEY_STORE = 'taiwan_gemini_api_key';
 const State = { nick: '제씨', wishMode: 'one', globalWish: '2027년엔 건강하고 행복한 여행이 가득하길!', score: 0, spots: {} };
 WORLD_SPOTS.forEach(s => { State.spots[s.id] = { talked: false, mission: false, wished: false, wishText: '' }; });
 
@@ -215,7 +209,6 @@ function setWishMode(mode, silent = false) {
 }
 
 let selectedSpotId = 'kr', currentSpot = null, inChat = false, showKo = true, aiMode = false, aiBusy = false, aiHist = [];
-
 let toastT = null;
 function showToast(msg) { const el = document.getElementById('pop-toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3200); }
 function addScore(pts, label = '') { State.score += pts; const d = document.createElement('div'); d.className = 'score-pop'; d.textContent = `+${pts}점! ${label}`; document.body.appendChild(d); setTimeout(() => d.remove(), 1300); saveState(); updateHud(); }
@@ -238,7 +231,7 @@ function refreshTitleUI() {
   document.getElementById('cp-lang').textContent = s.langName;
   document.getElementById('cp-outfit').textContent = `👗 의상: ${s.outfit}`;
   document.getElementById('cp-ceremony').textContent = `🕯️ 세레모니: ${s.ceremony}`;
-  document.getElementById('cp-song').textContent = `🎵 음악: ${s.songName}`;
+  document.getElementById('cp-song').textContent = `🎵 자동 배경음악: ${s.songName}`;
   document.getElementById('cp-go-btn').textContent = p.wished ? `✨ 다시 여행하기 (${s.name})` : `✈️ ${s.name}으로 출발하기!`;
 }
 
@@ -247,6 +240,7 @@ function selectSpotOnGlobe(id) {
   if (typeof focusGlobeOn === 'function') focusGlobeOn(getSpot(id));
 }
 
+// ⭐ 도시 진입 즉시 해당 나라 음악(캐롤/아리랑/민요) 처음부터 끝까지 자동 연속 재생!!
 function launchSelectedCity() {
   unlockAudio(); saveProfile(); playSfx('fanfare');
   currentSpot = getSpot(selectedSpotId);
@@ -254,8 +248,10 @@ function launchSelectedCity() {
   document.getElementById('hud').classList.add('active');
   if (typeof enterSpot3D === 'function') enterSpot3D(currentSpot);
   updateHud();
-  showToast(`${currentSpot.flag} ${currentSpot.name} 도착! 10m 위 전망대에 올라 2027 소원을 빌어보세요!`);
+  setTimeout(() => { if (currentSpot) startCityMusic(currentSpot.id); }, 450);
+  showToast(`${currentSpot.flag} ${currentSpot.name} 도착! 🎵 ${currentSpot.songName}이(가) 흘러나옵니다!`);
 }
+
 function returnToGlobe() {
   closeChat(); closeWishModal(); stopCityMusic(); stopSpeech(); playSfx('close');
   currentSpot = null;
@@ -280,15 +276,13 @@ function updateHud() {
   document.getElementById('loc-sub').textContent = currentSpot.country + ' · ' + currentSpot.langName;
 
   const h = document.getElementById('goal-hint');
-  if (!p.talked) h.textContent = `🗣️ 현지인 ${currentSpot.npc.name} 만나 새해 인사 나누기`;
+  if (!p.talked) h.textContent = `🗣️ 현지인 ${currentSpot.npc.name} 만나 노래 이야기 & 새해 인사!`;
   else if (!p.mission) h.textContent = `${currentSpot.missionLabel} 미션 완료하기 (+100점)`;
   else if (!p.wished) h.textContent = `🌅 10m 위 전망대 올라 2027 소원 세레모니 하기!`;
   else h.textContent = `✨ ${currentSpot.name} 2027 소원 완료! 다른 나라도 둘러보세요!`;
 }
 
-// =================================================
-// 💬 다국어 대화창 & 캐롤 재생 & 무료 Gemini AI 자유대화
-// =================================================
+// 대화창 & AI
 function toggleKo() { showKo = !showKo; document.getElementById('chat-window').classList.toggle('hide-ko', !showKo); document.getElementById('ko-toggle').textContent = showKo ? '자막 ON' : '자막 OFF'; }
 function openChatWithLocal() {
   if (!currentSpot) return;
@@ -344,22 +338,16 @@ function showChoices(list, langCode) {
 
 function runLocalNode(node) {
   const s = currentSpot, n = s.npc, p = State.spots[s.id];
-  const box = document.getElementById('chat-choices');
-  box.innerHTML = `<div style="font-size:11px;color:#cbd5e1;">🔊 ${n.name}이(가) ${s.langName}로 말하는 중...</div>`;
+  document.getElementById('chat-choices').innerHTML = `<div style="font-size:11px;color:#cbd5e1;">🔊 ${n.name}이(가) 말하는 중...</div>`;
   if (node === 'start') {
     addChatBubble('npc', n.name, n.greet, n.greetRd, n.greetKo, s.lang, () => {
       if (!inChat) return;
-      showChoices([
-        { nat: n.opts[0].nat, rd: n.opts[0].rd, ko: '인사하고 2027 소원 이야기 나누기!', next: 'carol' }
-      ], s.lang);
+      showChoices([{ nat: '🎵 네! 지금 흐르는 이 노래 무슨 곡이에요?', rd: '노래 제목이 궁금해요!', ko: `${s.songName} 설명 듣기`, speak: false, next: 'carol' }], s.lang);
     });
   } else if (node === 'carol') {
     addChatBubble('npc', n.name, n.carolAsk, n.carolRd, n.carolKo, s.lang, () => {
       if (!inChat) return;
-      showChoices([
-        { nat: '🎵 네! 이 나라 캐롤/노래 들려주세요!', rd: s.songName, ko: '캐롤 재생하며 퀴즈 풀기', speak: false, action: () => startCityMusic(s.id), next: 'wish_quiz' },
-        { nat: '✨ 바로 새해 인사 퀴즈 풀어볼래요!', rd: '퀴즈 도전', ko: '현지어 새해 인사 배우기 (+100점)', speak: false, next: 'wish_quiz' }
-      ], s.lang);
+      showChoices([{ nat: '✨ 멋진 노래네요! 새해 인사 배워볼래요!', rd: '퀴즈 도전', ko: '현지어 새해 인사 퀴즈 (+100점)', speak: false, next: 'wish_quiz' }], s.lang);
     });
   } else if (node === 'wish_quiz') {
     addChatBubble('npc', n.name, n.wishLine, n.wishRd, `${n.wishKo} — [퀴즈: ${n.q}]`, s.lang, () => {
@@ -371,17 +359,16 @@ function runLocalNode(node) {
       })), s.lang);
     });
   } else if (node === 'retry') {
-    addChatBubble('npc', n.name, n.opts[0].nat, n.opts[0].rd, `아깝네요! 정답은 "${n.opts[0].ko}"예요! 다시 따라 말해볼까요?`, s.lang, () => {
+    const o = n.opts[0];
+    addChatBubble('npc', n.name, o.nat, o.rd, `아깝네요! 정답은 "${o.ko}"예요! 다시 따라 말해볼까요?`, s.lang, () => {
       if (!inChat) return;
-      const o = n.opts[0];
       showChoices([{ nat: o.nat, rd: o.rd, ko: o.ko, action: () => { if (!p.talked) { p.talked = true; addScore(60, `${s.langName} 마스터!`); playSfx('good'); } }, next: 'done' }], s.lang);
     });
   } else if (node === 'done') {
-    addChatBubble('npc', n.name, n.greet, n.greetRd, `최고예요! 이제 10m 전망대에 올라가 2027년 소원 세레모니를 해보세요!`, s.lang, () => { if (inChat) showChoices([], s.lang); });
+    addChatBubble('npc', n.name, n.greet, n.greetRd, `최고예요! 🎵 음악과 함께 10m 전망대에 올라 2027년 소원을 빌어보세요!`, s.lang, () => { if (inChat) showChoices([], s.lang); });
   }
 }
 
-// 🤖 무료 Gemini AI 10개국 자유대화
 function getApiKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } }
 function openAiModal() { playSfx('select'); document.getElementById('ai-key-input').value = getApiKey(); document.getElementById('ai-modal').classList.add('open'); }
 function closeAiModal() { playSfx('close'); document.getElementById('ai-modal').classList.remove('open'); }
@@ -394,12 +381,9 @@ function toggleAiMode() {
   document.getElementById('ai-toggle').classList.toggle('active', aiMode);
   document.getElementById('chat-choices').style.display = aiMode ? 'none' : 'flex';
   document.getElementById('ai-bar').classList.toggle('active', aiMode);
-  if (aiMode) { renderAiChips(['2027년 소원이 뭐예요?', '이 나라 새해 음식 추천해 줘!', '하늘에 불꽃놀이 띄워줘!']); document.getElementById('ai-input').focus(); }
+  if (aiMode) { renderAiChips(['2027년 소원이 뭐예요?', '이 노래 유래 더 알려줘!', '하늘에 불꽃놀이 띄워줘!']); document.getElementById('ai-input').focus(); }
 }
-function renderAiChips(arr) {
-  const w = document.getElementById('ai-chips'); w.innerHTML = '';
-  arr.forEach(t => { const b = document.createElement('button'); b.className = 'ai-chip'; b.textContent = t; b.onclick = () => sendAiChat(t); w.appendChild(b); });
-}
+function renderAiChips(arr) { const w = document.getElementById('ai-chips'); w.innerHTML = ''; arr.forEach(t => { const b = document.createElement('button'); b.className = 'ai-chip'; b.textContent = t; b.onclick = () => sendAiChat(t); w.appendChild(b); }); }
 let cachedModel = null;
 async function callGemini(key, prompt) {
   const models = cachedModel ? [cachedModel] : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
@@ -418,7 +402,7 @@ async function sendAiChat(preset = null) {
   const inp = document.getElementById('ai-input'), txt = (preset || inp.value || '').trim(); if (!txt) return;
   inp.value = ''; aiBusy = true;
   addChatBubble('me', State.nick, txt, '내 질문', '현지인이 모국어로 대답해요!', 'ko-KR', null, false);
-  const s = currentSpot, prompt = `당신은 ${s.country} ${s.name}의 현지인 ${s.npc.name}입니다. 한국인 여행자 "${State.nick}"의 말("${txt}")에 반드시 ${s.langName}로 짧고 따뜻하게 답하세요.\nJSON만 출력:\n{"nat":"${s.langName} 1~2문장","rd":"위 문장 전체 한국어 발음","ko":"자연스러운 한국어 뜻","fx":"불꽃놀이면 fireworks, 눈이면 snow, 아니면 none"}`;
+  const s = currentSpot, prompt = `당신은 ${s.country} ${s.name}의 현지인 ${s.npc.name}입니다. 지금 배경음악으로 ${s.songName}이(가) 흐르고 있습니다. 여행자 "${State.nick}"의 말("${txt}")에 반드시 ${s.langName}로 따뜻하게 답하세요.\nJSON만 출력:\n{"nat":"${s.langName} 1~2문장","rd":"전체 한국어 발음","ko":"자연스러운 한국어 뜻","fx":"불꽃놀이면 fireworks, 아니면 none"}`;
   try {
     const r = await callGemini(key, prompt);
     addChatBubble('npc', `${s.npc.name} 🤖`, r.nat, r.rd, r.ko, s.lang);
@@ -427,53 +411,37 @@ async function sendAiChat(preset = null) {
   } catch (e) { showToast(`⚠️ ${e.message}`); } finally { aiBusy = false; }
 }
 
-// =================================================
-// 🕯️ 10m 전망대 2027 소원 세레모니 & 타임캡슐
-// =================================================
 function openWishModal() {
-  if (!currentSpot) return;
-  const s = currentSpot, p = State.spots[s.id];
+  if (!currentSpot) return; const s = currentSpot, p = State.spots[s.id];
   document.getElementById('wm-title').textContent = `${s.flag} ${s.name} · 2027년 소원 세레모니`;
   document.getElementById('wm-desc').innerHTML = `10m 위 절경에 도착했어요!<br><b>세레모니:</b> ${s.ceremony}`;
   document.getElementById('wm-input').value = p.wishText || (State.wishMode === 'one' ? State.globalWish : '');
-  document.getElementById('wm-input').placeholder = '2027년 꼭 이루고 싶은 소원을 적어주세요!';
   document.getElementById('wish-modal').classList.add('open');
 }
 function closeWishModal() { document.getElementById('wish-modal').classList.remove('open'); }
 function confirmWishCeremony() {
-  if (!currentSpot) return;
-  const txt = (document.getElementById('wm-input').value || '').trim() || State.globalWish;
-  const s = currentSpot, p = State.spots[s.id];
-  const isNew = !p.wished;
-  p.wished = true; p.wishText = txt;
-  closeWishModal();
-  playSfx(s.id === 'gr' || s.id === 'kr' ? 'bell' : 'fanfare');
+  if (!currentSpot) return; const txt = (document.getElementById('wm-input').value || '').trim() || State.globalWish;
+  const s = currentSpot, p = State.spots[s.id], isNew = !p.wished; p.wished = true; p.wishText = txt;
+  closeWishModal(); playSfx(s.id === 'gr' || s.id === 'kr' ? 'bell' : 'fanfare');
   if (typeof triggerSpotCeremony3D === 'function') triggerSpotCeremony3D(s.id);
   if (isNew) addScore(150, `${s.name} 2027 소원 완료!`);
   saveState(); updateHud();
   showToast(`✨ [${s.name}] "${txt}" — 2027년 소원이 하늘에 전해졌어요!`);
 }
-
 function openCapsuleModal() {
-  playSfx('select');
-  const cnt = WORLD_SPOTS.filter(s => State.spots[s.id].wished).length;
+  playSfx('select'); const cnt = WORLD_SPOTS.filter(s => State.spots[s.id].wished).length;
   document.getElementById('cap-summary').innerHTML = `<b>${State.nick}</b>님의 2027 세계 일출 순례 · <b>${cnt} / 10 명소 완료</b> · ⭐ ${State.score.toLocaleString()}점`;
   document.getElementById('cap-list').innerHTML = WORLD_SPOTS.map(s => {
     const p = State.spots[s.id];
-    return `<div class="wish-item" style="border-color:${p.wished?'#4ade80':'#6b5944'};">
-      <b>${s.flag} ${s.name} (${s.langName})</b> — ${p.wished ? '✨ 소원 완료' : '미방문'}<br>
-      <span style="color:#ffe082;">"${p.wishText || '아직 소원을 빌지 않았어요'}"</span><br>
-      <span style="font-size:10.5px;color:#bfe8f7;">새해 인사: ${s.npc.opts[0].nat} (${s.npc.opts[0].rd})</span>
-    </div>`;
+    return `<div class="wish-item" style="border-color:${p.wished?'#4ade80':'#6b5944'};"><b>${s.flag} ${s.name} (${s.langName})</b> — ${p.wished ? '✨ 소원 완료' : '미방문'}<br><span style="color:#ffe082;">"${p.wishText || '아직 소원을 빌지 않았어요'}"</span><br><span style="font-size:10.5px;color:#bfe8f7;">새해 인사: ${s.npc.opts[0].nat} (${s.npc.opts[0].rd})</span></div>`;
   }).join('');
   document.getElementById('capsule-modal').classList.add('open');
 }
 function closeCapsuleModal() { playSfx('close'); document.getElementById('capsule-modal').classList.remove('open'); }
 function copyWishReport() {
   const cnt = WORLD_SPOTS.filter(s => State.spots[s.id].wished).length;
-  const txt = `🌅 [2027 세계 10대 일출 소원 투어] ${State.nick}의 타임캡슐\n✨ 완료 명소: ${cnt}/10 | 🏆 총점: ${State.score.toLocaleString()}점\n🕯️ 2027 대표 소원: "${State.globalWish}"\n👉 나도 2027 소원 빌러 가기: ${location.href}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { playSfx('good'); showToast('📋 카톡 공유용 2027 소원 성적표 복사 완료!'); });
+  const txt = `🌅 [2027 세계 10대 일출 소원 투어] ${State.nick}의 타임캡슐\n✨ 완료 명소: ${cnt}/10 | 🏆 총점: ${State.score.toLocaleString()}점\n🕯️ 대표 소원: "${State.globalWish}"\n👉 ${location.href}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { playSfx('good'); showToast('📋 카톡 성적표 복사 완료!'); });
   else prompt('복사해서 친구들에게 공유해 보세요!', txt);
 }
-
 window.addEventListener('DOMContentLoaded', loadState);
