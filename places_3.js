@@ -1,5 +1,5 @@
 // =================================================
-// places_3.js (v3) · 산토리니(또렷한 하얀석조) · 카파도키아(붉은협곡) · 후지산(여우비+젖은돌길) · 발리(열대스콜+연못파문)
+// places_3.js (v3.1) · 산토리니(또렷한 하얀석조) · 카파도키아(붉은협곡) · 후지산(여우비+젖은돌길) · 발리(열대스콜+연못파문)
 // =================================================
 
 // =================================================
@@ -24,7 +24,6 @@ PLACE_BUILDERS.gr = (spot) => {
 
   playerPos.set(-1.5, H(-1.5, 9.6), 9.6); playerYaw = Math.PI; camYaw = 0; camDist = 7.0;
 
-  // 거친 석회암 돌길 범프맵 + 해변 & 에게해
   const clGeo = new THREE.PlaneGeometry(18, 30, 16, 22); clGeo.rotateX(-Math.PI / 2);
   const pa = clGeo.attributes.position;
   for (let i = 0; i < pa.count; i++) { const vx = pa.getX(i) - 3.2, vz = pa.getZ(i) - 1.6; pa.setX(i, vx); pa.setZ(i, vz); pa.setY(i, H(vx, vz) - 0.08); }
@@ -44,7 +43,6 @@ PLACE_BUILDERS.gr = (spot) => {
   };
   const yacht1 = makeYacht(18, -8), yacht2 = makeYacht(24, 4);
 
-  // 또렷한 512px 하얀 석조 벽돌 외벽 + 코발트 블루 돔 + 풍차!
   const whBrick = makeSurfaceMat('#faf8f2','#ebe5d8','#9e9689',4,3,'brick'), blM = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 });
   [[-9.2, 7.6, 5.2, 4.4], [-9.4, 0.8, 5.0, 5.0], [-9.2, -6.8, 4.8, 5.4]].forEach(([bx, bz, bw, bh]) => {
     const by = H(bx, bz);
@@ -70,7 +68,6 @@ PLACE_BUILDERS.gr = (spot) => {
   [[-6.2,8.4],[-6.2,3.0],[-5.8,-4.2],[-5.6,-10.4]].forEach(([x,z], i) => worldGroup.add(at(createDiverseTree('bougainvillea', i + 61), x, H(x, z), z)));
   [[2.4,9.8],[2.6,-2.4],[-4.6,-14.6]].forEach(([x,z], i) => worldGroup.add(at(createDiverseTree('olive', i + 67), x, H(x, z), z)));
 
-  // 🗣️ 3명의 서로 다른 토픽 NPC 배치!
   createNPC({ shirt: 0xf8fafc, pants: 0x1d4ed8, hair: 0x3b2a22, coat: false }, spot, new THREE.Vector3(-5.8, H(-5.8, 5.2), 5.2), 0.95, 0);
   createNPC({ shirt: 0x0284c7, pants: 0xf8fafc, hair: 0x4a3228, coat: false }, spot, new THREE.Vector3(5.4, H(5.4, 6.2), 6.2), -1.0, 1);
   createNPC({ shirt: 0xe9c46a, pants: 0x334155, hair: 0x1c1714, coat: false }, spot, new THREE.Vector3(-4.2, H(-4.2, -10.8), -10.8), 0.7, 2);
@@ -109,11 +106,9 @@ PLACE_BUILDERS.tr = (spot) => {
   cGeo.computeVertexNormals();
   const ground = new THREE.Mesh(cGeo, makeSurfaceMat('#c79672','#b37c54','#7a4e32',12,12,'sand')); ground.receiveShadow = true; worldGroup.add(ground);
 
-  // 아나톨리아 카펫 & 홍차(차이) 쟁반 매대!
   const cpY = H(-7.4, 5.4);
   worldGroup.add(at(new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 4.6), new THREE.MeshStandardMaterial({ map: makeSignTex('CAPPADOCIA', 'ANATOLIA KILIM', '#8f2424', '#f4c95d', 256, 256) })), -7.4, cpY + 0.05, 5.4));
   [[-9.2,4.2,0xe9c46a],[-8.4,6.6,0x2a9d8f],[-5.6,6.8,0xd97706]].forEach(([cx,cz,cc]) => worldGroup.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 0.9), new THREE.MeshStandardMaterial({ color: cc })), cx, cpY + 0.24, cz)));
-  // 황동 쟁반 위 터키 홍차(차이) 잔 3개 + 주전자
   worldGroup.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.52, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0xd4a359, metalness: 0.7 })), -7.2, cpY + 0.2, 5.2));
   [-0.22, 0, 0.22].forEach(ox => worldGroup.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xb91c1c, transparent: true, opacity: 0.85 })), -7.2 + ox, cpY + 0.31, 5.2)));
 
@@ -136,7 +131,9 @@ PLACE_BUILDERS.tr = (spot) => {
   const hbX = 6.8, hbZ = 1.6, hbY = H(hbX, hbZ), heroBalloon = new THREE.Group();
   heroBalloon.add(at(new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.25, 1.8), new THREE.MeshStandardMaterial({ color: 0x7c5338 })), 0, 0.65, 0));
   const hEnv = at(new THREE.Mesh(new THREE.SphereGeometry(3.1, 18, 14), new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.6 })), 0, 5.4, 0); hEnv.scale.set(1, 1.18, 1); heroBalloon.add(hEnv);
-  heroBalloon.add(at(new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.16, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15 })), 0, 5.4, 0)).rotation.x = Math.PI / 2;
+  // 버그 수정: 열기구 전체가 아니라 금색 띠만 수평으로 회전!
+  const hBand = at(new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.16, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15 })), 0, 5.4, 0);
+  hBand.rotation.x = Math.PI / 2; heroBalloon.add(hBand);
   const burnerFlame = at(new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.4, 10), new THREE.MeshBasicMaterial({ color: 0xff9f1c, transparent: true, opacity: 0.35 })), 0, 2.0, 0); heroBalloon.add(burnerFlame);
   const burnerLight = at(new THREE.PointLight(0xff9f1c, 0.8, 14), 0, 2.3, 0); heroBalloon.add(burnerLight);
   worldGroup.add(at(heroBalloon, hbX, hbY, hbZ));
@@ -152,7 +149,6 @@ PLACE_BUILDERS.tr = (spot) => {
   createBench(-3.2, H(-3.2, 1.4), 1.4, 0.4, 0x7c5338); createBench(4.6, H(4.6, -8.2), -8.2, -0.5, 0x7c5338);
   [[-12.2,10.2],[12.0,9.8],[-11.6,-10.2],[11.4,-10.4]].forEach(([x,z], i) => worldGroup.add(at(createDiverseTree('olive', i + 71), x, H(x, z), z)));
 
-  // 🗣️ 3명의 서로 다른 토픽 NPC 배치!
   createNPC({ shirt: 0xc25934, pants: 0x3d2b24, hair: 0x1c1714 }, spot, new THREE.Vector3(3.8, H(3.8, 3.8), 3.8), -0.8, 0);
   createNPC({ shirt: 0x8f2424, pants: 0x1f2937, hair: 0x1c1714, scarf: 0xf4c95d, apron: 0xe9c46a, coat: false }, spot, new THREE.Vector3(-4.6, H(-4.6, 4.8), 4.8), 0.85, 1);
   createNPC({ shirt: 0x264653, pants: 0x1e293b, hair: 0x3b2820, scarf: 0x2a9d8f }, spot, new THREE.Vector3(-3.8, topY, -11.4), 0.6, 2);
@@ -187,11 +183,10 @@ PLACE_BUILDERS.jp = (spot) => {
   worldGroup.add(new THREE.HemisphereLight(0xf5e8ee, 0x3b3540, 0.94));
   const sun = at(new THREE.DirectionalLight(0xffe0c4, 1.3), 22, 22, -20); sun.castShadow = true; worldGroup.add(sun);
   createSunriseSun(22, 14, -84, 0xff8a65);
-  createRainWeather(250, H); // 🌧️ 촉촉한 새벽 여우비 + 돌길 파문!
+  createRainWeather(250, H);
 
   playerPos.set(1.2, H(1.2, 10.2), 10.2); playerYaw = Math.PI; camYaw = 0; camDist = 7.0;
 
-  // 비에 젖어 은은히 반사되는 거친 신사 참배 돌길 (wet: true!)
   const gGeo = new THREE.PlaneGeometry(24, 32, 16, 22); gGeo.rotateX(-Math.PI / 2);
   const pa = gGeo.attributes.position;
   for (let i = 0; i < pa.count; i++) { const vx = pa.getX(i) + 2.4, vz = pa.getZ(i) - 1.4; pa.setX(i, vx); pa.setZ(i, vz); pa.setY(i, H(vx, vz) - 0.08); }
@@ -213,7 +208,6 @@ PLACE_BUILDERS.jp = (spot) => {
     worldGroup.add(at(new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 0.42), redM), 1.2, ty + 3.9, tz));
   });
 
-  // 🎋 풍성한 오미쿠지 & 에마 매대 (운세 통 + 에마 나무패 더미 + 붉은 부적!)
   const omX = -4.6, omZ = -1.8, omY = H(omX, omZ), omBooth = new THREE.Group();
   omBooth.add(at(new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.05, 1.8), makeSurfaceMat('#8c5a3c','#75492f','#3d2213',2,1,'wood')), 0, 0.52, 0));
   omBooth.add(at(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.32, 2.4), blkM), 0, 2.65, 0));
@@ -240,7 +234,6 @@ PLACE_BUILDERS.jp = (spot) => {
   createBench(-5.8, H(-5.8, 5.2), 5.2, Math.PI / 2, 0x8c5a3c); createBench(7.4, H(7.4, -7.8), -7.8, -Math.PI / 2, 0x8c5a3c);
   [[-6.8,9.4],[9.8,9.2],[10.4,2.8],[10.2,-3.8],[-6.6,-8.6],[9.6,-12.2]].forEach(([x,z], i) => worldGroup.add(at(createDiverseTree('sakura', i + 81), x, H(x, z), z)));
 
-  // 🗣️ 3명의 서로 다른 토픽 NPC 배치!
   createNPC({ shirt: 0x1e2d4f, pants: 0xc93b4b, hair: 0x1c1714, scarf: 0xf9a8d4 }, spot, new THREE.Vector3(5.2, H(5.2, 6.8), 6.8), -0.8, 0);
   createNPC({ shirt: 0xf8fafc, pants: 0xd62828, hair: 0x261c18, apron: 0xd62828, coat: false }, spot, new THREE.Vector3(-3.0, H(-3.0, -0.6), -0.6), 0.75, 1);
   createNPC({ shirt: 0x475569, pants: 0x1e293b, hair: 0x3b2820, scarf: 0xfde68a }, spot, new THREE.Vector3(4.6, topY, -11.6), -0.65, 2);
@@ -277,7 +270,7 @@ PLACE_BUILDERS.id = (spot) => {
   worldGroup.add(new THREE.HemisphereLight(0xffe8cc, 0x3b6e6c, 0.96));
   const sun = at(new THREE.DirectionalLight(0xffcb80, 1.38), 0, 16, -24); sun.castShadow = true; worldGroup.add(sun);
   createSunriseSun(0, 13, -78, 0xffd166);
-  createRainWeather(230, H); // 🌦️ 지나가는 열대 스콜 + 거울 연못/모래 파문!
+  createRainWeather(230, H);
 
   playerPos.set(-1.0, H(-1.0, 9.8), 9.8); playerYaw = Math.PI; camYaw = 0; camDist = 7.0;
 
@@ -299,7 +292,6 @@ PLACE_BUILDERS.id = (spot) => {
     worldGroup.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe066 })), lx, ly + 2.0, lz));
   });
 
-  // 🪷 꽃잎 등불(차낭 사리) 매대 + 거울 연못 + 또렷한 화산석 벽돌 천국의 문!
   const flY = H(-6.6, -5.8);
   worldGroup.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 1.3), makeSurfaceMat('#7c5338','#66432b','#382213',2,1,'wood')), -6.6, flY + 0.42, -5.8));
   [-7.4, -6.9, -6.3, -5.8].forEach((fx, i) => worldGroup.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.14, 10), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf472b6 : 0xfacc15 })), fx, flY + 0.92, -5.8)));
@@ -321,7 +313,6 @@ PLACE_BUILDERS.id = (spot) => {
   createBench(-5.8, H(-5.8, -1.8), -1.8, Math.PI / 2, 0x7c5338); createBench(4.6, H(4.6, 7.6), 7.6, -0.7, 0x7c5338);
   [[-10.2,9.2],[-9.6,1.6],[-9.4,-6.8],[-8.6,-13.6],[6.4,9.8],[6.0,-6.6]].forEach(([x,z], i) => worldGroup.add(at(createDiverseTree('palm', i + 91), x, H(x, z), z)));
 
-  // 🗣️ 3명의 서로 다른 토픽 NPC 배치!
   createNPC({ shirt: 0xf27457, pants: 0x2a9d8f, hair: 0x1c1714, coat: false }, spot, new THREE.Vector3(-4.8, H(-4.8, 6.2), 6.2), 0.9, 0);
   createNPC({ shirt: 0xec4899, pants: 0xfbbf24, hair: 0x1c1714, apron: 0xfef3c7, coat: false }, spot, new THREE.Vector3(-4.6, H(-4.6, -5.8), -5.8), 1.0, 1);
   createNPC({ shirt: 0x0ea5e9, pants: 0x1e293b, hair: 0x3b2820, coat: false }, spot, new THREE.Vector3(5.6, H(5.6, 4.6), 4.6), -1.1, 2);
