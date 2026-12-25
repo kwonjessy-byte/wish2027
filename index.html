@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>2027 세계 10대 일출 소원 투어 v3 · WISH 2027</title>
+<title>2027 세계 10대 일출 소원 투어 v3.1 · WISH 2027</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&family=Noto+Serif+TC:wght@700;900&display=swap');
@@ -42,7 +42,6 @@
   .t-btn.purple { background: #5b21b6; border-color: #d8b4fe; color: #fff; }
   .t-btn.teal { background: #0f766e; border-color: #99f6e4; color: #fff; }
 
-  /* 좌측 소원 설정 & 우측 슬림 도시 미리보기 카드 */
   .t-mid { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex: 1; padding: 8px 0; }
   .wish-setup {
     pointer-events: auto; width: min(285px, 100%); background: rgba(12,16,30,0.82); backdrop-filter: blur(8px);
@@ -77,7 +76,6 @@
     .city-preview { width: 100%; padding: 9px 11px; }
   }
 
-  /* 하단 10개국 선택 독 */
   .dock-wrap {
     pointer-events: auto; background: rgba(10,14,26,0.88); backdrop-filter: blur(8px);
     border: 2px solid #9c7a4c; padding: 7px 8px; display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x;
@@ -90,7 +88,7 @@
   .dock-btn.done { border-color: #4ade80; }
   .dock-st { font-size: 9px; color: #fde68a; }
 
-  /* 2. 이름표 & 초슬림 인게임 HUD (미니맵·나침반 바 완전 삭제!) */
+  /* 2. 이름표 & 초슬림 인게임 HUD */
   .nameplate { position: absolute; transform: translate(-50%,-100%); background: rgba(252,246,232,0.92); color: #2b1d17; border: 1.5px solid #a87948; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
   .nameplate.me-plate { border-color: #c94a34; background: rgba(255,248,224,0.96); }
   .np-badge { background: #3b6e52; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 999px; }
@@ -100,9 +98,12 @@
   #hud.active { display: block; }
   .hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .retro-panel { background: rgba(16,20,34,0.78); backdrop-filter: blur(5px); border: 1.5px solid #d4a359; box-shadow: 0 4px 14px rgba(0,0,0,0.5); padding: 7px 10px; pointer-events: auto; }
-  .j-mini { font-size: 10.5px; line-height: 1.65; min-width: 148px; cursor: pointer; }
+  .j-mini { font-size: 10.5px; line-height: 1.65; min-width: 158px; cursor: pointer; }
   .jm-head { display: flex; justify-content: space-between; color: #ffe082; border-bottom: 1px dashed #6b5944; padding-bottom: 2px; margin-bottom: 3px; gap: 6px; }
-  .jm-row { display: flex; justify-content: space-between; gap: 8px; }
+  .jm-row { display: flex; justify-content: space-between; gap: 8px; border-radius: 4px; padding: 1px 3px; margin: 0 -3px; }
+  .jm-row.clickable:hover { background: rgba(255,224,130,0.18); }
+  .jm-row.clickable:active { background: rgba(255,224,130,0.3); }
+  .jm-hint { font-size: 9px; color: #94a3b8; text-align: center; margin-top: 2px; }
   .jm-val { color: #fbbf24; } .jm-val.done { color: #86efac; }
 
   .top-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; max-width: 56%; }
@@ -110,7 +111,6 @@
   .mini-btn.on { background: #2c7a4b; border-color: #a7f3d0; color: #fff; }
   .mini-btn.teal { background: #0f766e; border-color: #99f6e4; color: #fff; }
 
-  /* 조작부 */
   #joy-zone { position: absolute; left: 16px; bottom: 20px; width: 106px; height: 106px; border-radius: 50%; background: rgba(20,24,40,0.42); border: 2px solid rgba(224,179,90,0.65); pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; }
   #joy-knob { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,224,140,0.88); border: 2px solid #7d4727; pointer-events: none; }
   .pc-hint { position: absolute; left: 134px; bottom: 24px; font-size: 10.5px; color: rgba(245,235,215,0.82); background: rgba(14,18,30,0.68); border: 1px solid rgba(201,154,82,0.4); padding: 6px 9px; line-height: 1.5; }
@@ -124,14 +124,13 @@
   #action-btn.visible { display: block; }
   @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
 
-  /* 토스트 & 플래시 & 점수팝업 */
   .pop-toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-10px); z-index: 170; background: rgba(168,52,34,0.96); border: 2px solid #ffe299; color: #fff8e6; padding: 8px 14px; font-size: 12px; opacity: 0; pointer-events: none; transition: all 0.25s; text-align: center; max-width: calc(100% - 24px); }
   .pop-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .score-pop { position: fixed; top: 38%; left: 50%; transform: translate(-50%,-50%); z-index: 160; font-size: 24px; font-weight: 900; color: #ffe066; text-shadow: 2px 2px 0 #7a261a; pointer-events: none; animation: sRise 1.25s ease forwards; }
   @keyframes sRise { 0%{opacity:0;transform:translate(-50%,-20%) scale(0.7);} 25%{opacity:1;transform:translate(-50%,-50%) scale(1.1);} 100%{opacity:0;transform:translate(-50%,-135%) scale(1);} }
   #flash-fx { position: fixed; inset: 0; background: #fff8e7; z-index: 155; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 
-  /* 3. 다국어 대화창 (모바일 하단 도킹 + 캐릭터 노출 + 단어 칩 + 🎤 발음 코칭) */
+  /* 3. 다국어 대화창 */
   #chat-window { position: fixed; top: 52px; right: 18px; width: min(475px, calc(100% - 24px)); max-height: calc(100vh - 82px); z-index: 75; background: rgba(14,18,32,0.56); backdrop-filter: blur(6px); border: 2px solid #e0b35a; display: none; flex-direction: column; pointer-events: auto; touch-action: pan-y; }
   #chat-window.open { display: flex; }
   .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px dashed rgba(224,179,90,0.45); background: rgba(20,26,46,0.84); gap: 5px; flex-wrap: wrap; }
@@ -156,7 +155,9 @@
   .b-wrap.me .bubble { background: rgba(138,48,34,0.82); border-color: #f0b86e; border-top-right-radius: 2px; }
   .b-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
   .b-nat { font-size: 15px; font-weight: 900; color: #ffffff; line-height: 1.42; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+  .b-tools { display: flex; gap: 4px; flex-shrink: 0; }
   .b-play { background: rgba(255,224,153,0.18); border: 1px solid rgba(255,224,153,0.5); color: #ffe399; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; cursor: pointer; }
+  .b-play.b-slow { background: rgba(45,212,191,0.18); border-color: rgba(94,234,212,0.55); color: #99f6e4; }
   .b-sub { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,232,180,0.24); display: flex; flex-direction: column; gap: 3px; }
   .b-read { font-size: 10.5px; color: #ffd166; line-height: 1.4; }
   .b-ko { font-size: 11.5px; font-weight: 700; color: #bfe8f7; line-height: 1.4; }
@@ -165,7 +166,6 @@
   .lbl-ko { background: rgba(191,232,247,0.16); border: 1px solid rgba(191,232,247,0.42); color: #bfe8f7; }
   .hide-ko .b-sub { display: none; }
 
-  /* 🃏 단어 칩 + 🎤 발음 코칭 버튼 */
   .vocab-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(255,224,130,0.28); align-items: center; }
   .v-chip-grp { display: inline-flex; align-items: stretch; }
   .v-chip {
@@ -205,7 +205,7 @@
     .b-nat { font-size: 13.5px !important; }
   }
 
-  /* 4. 모달들 (소원 / 타임캡슐 / 단어장+퀴즈 / 엽서 / AI키) */
+  /* 4. 모달들 */
   .modal-bg { position: fixed; inset: 0; z-index: 140; background: rgba(7,10,20,0.84); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 14px; touch-action: pan-y; }
   .modal-bg.open { display: flex; }
   .v-modal { width: min(620px, 100%); max-height: 90vh; overflow-y: auto; background: #141a2e; border: 3px solid #e0b35a; outline: 2px solid #4d3b27; outline-offset: 4px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.75); }
@@ -214,11 +214,12 @@
   .m-btn { font-family: 'Galmuri11', monospace; font-size: 12px; padding: 9px 14px; border: 2px solid #ffe082; background: #b8442a; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #4d150c; }
   .m-btn.green { background: #2c7a4b; border-color: #a7f3d0; box-shadow: 0 4px 0 #133b23; }
   .m-btn.purple { background: #6b21a8; border-color: #e9d5ff; box-shadow: 0 4px 0 #2e1065; }
+  .m-btn.teal { background: #0f766e; border-color: #99f6e4; box-shadow: 0 4px 0 #0b4a45; }
   .m-btn.alt { background: #242e4d; border-color: #9c7a4c; box-shadow: 0 4px 0 #0d1224; }
   .wish-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
   .wish-item { background: rgba(255,224,130,0.08); border: 1px solid #8a6d4b; padding: 9px 11px; font-size: 12px; line-height: 1.55; }
+  .cache-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #6b5944; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: #bae6fd; }
 
-  /* 📖 단어장 & 퀴즈 스타일 */
   .vt-wrap { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; touch-action: pan-x; }
   .vt-btn { flex-shrink: 0; font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 5px 9px; background: #1e2640; border: 1px solid #6b5944; color: #e2e8f0; cursor: pointer; }
   .vt-btn.active { background: #b8442a; border-color: #ffe082; color: #fff; }
@@ -235,7 +236,6 @@
   .qc-opts { display: flex; flex-direction: column; gap: 5px; }
   .qc-exp { margin-top: 8px; font-size: 11.5px; font-weight: 700; line-height: 1.45; }
 
-  /* 📸 3D 엽서 스타일 */
   #pc-img { width: 100%; border: 2px solid #ffe082; display: block; margin-bottom: 10px; border-radius: 4px; }
   #pc-caption { background: rgba(255,224,130,0.08); border: 1px solid #8a6d4b; padding: 10px; line-height: 1.55; margin-bottom: 12px; text-align: left; }
 </style>
@@ -252,8 +252,8 @@
 <section id="title-ui">
   <div class="t-top">
     <div class="t-brand">
-      <h1>🌅 2027 세계 10대 일출 소원 투어 v3</h1>
-      <p>10개국 30명 현지인 고급 회화 · 날씨/야경 3D 탐험 · 국가별 단어장 & AI 발음 코칭!</p>
+      <h1>🌅 2027 세계 10대 일출 소원 투어 v3.1</h1>
+      <p>10개국 30명 현지인 고급 회화 · 날씨/야경 3D 탐험 · 단어장 & AI 발음 코칭!</p>
     </div>
     <div class="t-tools">
       <input id="nick-input" class="t-nick" type="text" maxlength="10" value="제씨" onchange="saveProfile()" />
@@ -275,7 +275,6 @@
       <div style="font-size:10px;color:#94a3b8;margin-top:6px;">💡 3D 지구본을 드래그해서 돌려보세요!</div>
     </div>
 
-    <!-- 슬림해진 도시 미리보기 카드 -->
     <div class="city-preview" id="city-preview">
       <div class="cp-head" id="cp-name">🇰🇷 정동진 (한국)</div>
       <div class="cp-weather" id="cp-weather">🌅 여명 · 맑은 바닷바람</div>
@@ -287,15 +286,24 @@
   <div class="dock-wrap" id="country-dock"></div>
 </section>
 
-<!-- 2. 초슬림 인게임 HUD (미니맵 & 나침반 바 제거!) -->
+<!-- 2. 초슬림 인게임 HUD (행 클릭 시 미완료 NPC/미션/소원 방향 안내 & 2회 클릭 이동) -->
 <div id="hud">
   <div class="hud-top">
     <div class="retro-panel j-mini" onclick="openCapsuleModal()">
       <div class="jm-head"><span id="hud-city-name">🇰🇷 정동진</span><span>[캡슐]</span></div>
-      <div class="jm-row"><span>🗣️ 현지인</span><span class="jm-val" id="hud-lang-done">0 / 3명</span></div>
-      <div class="jm-row"><span>🎯 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span></div>
-      <div class="jm-row"><span>🕯️ 소원</span><span class="jm-val" id="hud-wish-done">미완료</span></div>
-      <div class="jm-row" style="border-top:1px dashed #6b5944;margin-top:3px;padding-top:2px;color:#ffe082;"><span>⭐ 점수</span><span id="hud-score">0점</span></div>
+      <div class="jm-row clickable" title="누르면 미완료 현지인 방향으로 안내!" onclick="event.stopPropagation(); guideToNextTarget('npc')">
+        <span>🗣️ 현지인</span><span class="jm-val" id="hud-lang-done">0 / 3명</span>
+      </div>
+      <div class="jm-row clickable" title="누르면 미션 위치로 안내!" onclick="event.stopPropagation(); guideToNextTarget('mission')">
+        <span>🎯 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span>
+      </div>
+      <div class="jm-row clickable" title="누르면 소원 위치로 안내!" onclick="event.stopPropagation(); guideToNextTarget('wish')">
+        <span>🕯️ 소원</span><span class="jm-val" id="hud-wish-done">미완료</span>
+      </div>
+      <div class="jm-row" style="border-top:1px dashed #6b5944;margin-top:3px;padding-top:2px;color:#ffe082;">
+        <span>⭐ 점수</span><span id="hud-score">0점</span>
+      </div>
+      <div class="jm-hint">※ 항목 탭 = 방향 안내</div>
     </div>
 
     <div class="top-btns">
@@ -356,19 +364,20 @@
   </div>
 </div>
 
-<!-- 5. 2027 타임캡슐 모달 -->
+<!-- 5. 2027 타임캡슐 & 여권 이미지 저장 모달 -->
 <div class="modal-bg" id="capsule-modal" onclick="if(event.target===this) closeCapsuleModal()">
   <div class="v-modal">
     <div class="vm-head"><h2>📜 2027 세계 일출 소원 타임캡슐</h2><button class="c-xbtn" onclick="closeCapsuleModal()">✕</button></div>
     <div id="cap-summary" style="text-align:center;padding:10px;background:rgba(255,224,130,0.08);border:1.5px solid #d4a359;margin-bottom:12px;font-size:12.5px;"></div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="m-btn teal" onclick="downloadPassportCard()">🛂 여권 이미지 저장 (PNG)</button>
       <button class="m-btn green" onclick="copyWishReport()">📋 카톡 공유용 성적표 복사</button>
     </div>
     <div class="wish-list" id="cap-list"></div>
   </div>
 </div>
 
-<!-- 6. 📖 국가별 단어장 + 🧠 AI 1분 맞춤 퀴즈 모달 -->
+<!-- 6. 국가별 단어장 + AI 1분 맞춤 퀴즈 모달 -->
 <div class="modal-bg" id="vocab-modal" onclick="if(event.target===this) closeVocabModal()">
   <div class="v-modal">
     <div class="vm-head"><h2>📖 국가별 나만의 단어장 & 1분 퀴즈</h2><button class="c-xbtn" onclick="closeVocabModal()">✕</button></div>
@@ -382,7 +391,7 @@
   </div>
 </div>
 
-<!-- 7. 📸 3D AI 여행 엽서 모달 -->
+<!-- 7. 3D AI 여행 엽서 모달 -->
 <div class="modal-bg" id="postcard-modal" onclick="if(event.target===this) closePostcardModal()">
   <div class="v-modal" style="text-align:center;">
     <div class="vm-head"><h2 id="pc-title">📸 2027 여행 엽서</h2><button class="c-xbtn" onclick="closePostcardModal()">✕</button></div>
@@ -395,29 +404,33 @@
   </div>
 </div>
 
-<!-- 8. 🤖 무료 Gemini AI 키 모달 (BYOK 공개 배포 안전 구조) -->
+<!-- 8. 무료 Gemini AI 키 설정 & 음성 캐시 관리 모달 -->
 <div class="modal-bg" id="ai-modal" onclick="if(event.target===this) closeAiModal()">
   <div class="v-modal">
     <div class="vm-head"><h2>🤖 무료 Gemini AI 개인 키 설정</h2><button class="c-xbtn" onclick="closeAiModal()">✕</button></div>
     <p style="font-size:12px;color:#e9d5ff;line-height:1.7;margin-bottom:10px;">
-      키를 넣지 않아도 게임·30명 회화·단어장·퀴즈·사진 저장 모두 무료로 즐길 수 있어요!<br>
+      키를 넣지 않아도 게임·30명 회화·단어장·퀴즈·여권/엽서 사진 저장 모두 무료로 즐길 수 있어요!<br>
       본인의 <b>무료 Gemini API 키</b>를 1번만 입력하시면(내 브라우저에만 안전 저장):<br>
       ① <b>실제 성우 TTS(영구 캐싱)</b> ② <b>🎤 핵심 단어 발음 코칭</b> ③ <b>🧠 AI 수능형 지문 퀴즈</b> ④ <b>🔮 소원 시적 번역 & 📸 AI 여행 엽서</b>가 열립니다!
     </p>
     <input id="ai-key-input" class="ws-input" style="font-family:monospace;margin-bottom:12px;" type="password" placeholder="AIzaSy..." />
-    <div style="display:flex;gap:8px;justify-content:center;">
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
       <button class="m-btn purple" onclick="saveAiKey()">💾 API 키 저장</button>
       <button class="m-btn alt" onclick="clearAiKey()">🗑️ 키 삭제</button>
+    </div>
+    <div class="cache-box">
+      <span id="tts-cache-info">💾 저장된 성우 음성 캐시: 확인중...</span>
+      <button class="c-sbtn" onclick="clearTtsCache()">🧹 음성 캐시 비우기</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="dialogues.js?v=3"></script>
-<script src="engine.js?v=3"></script>
-<script src="core3d.js?v=3"></script>
-<script src="places_1.js?v=3"></script>
-<script src="places_2.js?v=3"></script>
-<script src="places_3.js?v=3"></script>
+<script src="dialogues.js?v=3.1"></script>
+<script src="engine.js?v=3.1"></script>
+<script src="core3d.js?v=3.1"></script>
+<script src="places_1.js?v=3.1"></script>
+<script src="places_2.js?v=3.1"></script>
+<script src="places_3.js?v=3.1"></script>
 </body>
 </html>
