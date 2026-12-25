@@ -1,5 +1,9 @@
 // =================================================
-// core3d.js · 정밀 세계 대륙 3D 지구본 + 진짜 롱패딩/풍성한 헤어 제씨 + 풀디테일 NPC + 10도시 북적이는 군중!
+// core3d.js (v2)
+// - 정밀 2048x1024 3D 지구본 + 제씨 10벌 의상(롱패딩/풍성한 헤어) 유지
+// - 18명 연말 군중 7가지 개성 모션 (산책/수다/셀카/환호/벤치/음료/감상)
+// - 도시별 고유 수종 자연물 다양화(createDiverseTree)
+// - 고유 미션 콜백(onMission) + 컨페티 대포 + AI 날씨 제어(setSpotWeather)
 // =================================================
 function at(o, x, y, z) { o.position.set(x, y, z); return o; }
 
@@ -8,14 +12,16 @@ window.PLACE_HEIGHT = {};
 window.PLACE_BOUNDS = {};
 window.PLACE_SWIM = {};
 window.PLACE_ANIMS = [];
+window.PLACE_CROWD_CFG = {};
+window.PLACE_MAP_BOUNDS = {};
 
 let scene, camera, renderer, globeGroup, earthMesh, worldGroup, playerGroup;
 let leftLeg, rightLeg, leftArm, rightArm, nameplates = [], interactables = [], nearTarget = null;
-let fwParticles = [], snowPoints = null, ceremonyObjs = {}, crowdAgents = [];
+let fwParticles = [], confettiParticles = [], snowPoints = null, ceremonyObjs = {}, crowdAgents = [];
 let inGlobe = true, globeYaw = 0, globePitch = 0.25, globeTargetYaw = -2.25, globeTargetPitch = 0.42, globeHoldTimer = 0;
 
 const keys = {}, joyVec = { x: 0, y: 0 };
-let camYaw = 0, camDist = 6.6, playerPos = new THREE.Vector3(), playerYaw = Math.PI;
+let camYaw = 0, camDist = 6.8, playerPos = new THREE.Vector3(), playerYaw = Math.PI;
 let isSprinting = false, velY = 0, isGrounded = true, walkCycle = 0;
 
 function createSkyDome(stops) {
@@ -23,15 +29,15 @@ function createSkyDome(stops) {
   const ctx = c.getContext('2d'), g = ctx.createLinearGradient(0, 0, 0, 512);
   stops.forEach(([p, col]) => g.addColorStop(p, col));
   ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 512);
-  return new THREE.Mesh(new THREE.SphereGeometry(165, 24, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false }));
+  return new THREE.Mesh(new THREE.SphereGeometry(175, 24, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false }));
 }
 function makeSignTex(t1, t2, bg, fg, w = 512, h = 256) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = fg; ctx.font = `bold ${Math.round(h * 0.23)}px sans-serif`; ctx.fillText(t1, w / 2, t2 ? h * 0.36 : h * 0.5);
-  if (t2) { ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(h * 0.15)}px sans-serif`; ctx.fillText(t2, w / 2, h * 0.68); }
+  ctx.fillStyle = fg; ctx.font = `bold ${Math.round(h * 0.22)}px sans-serif`; ctx.fillText(t1, w / 2, t2 ? h * 0.36 : h * 0.5);
+  if (t2) { ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(h * 0.145)}px sans-serif`; ctx.fillText(t2, w / 2, h * 0.68); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
 function makeTex(c1, c2, c3, rx, ry, mode = 'tile') {
@@ -39,6 +45,14 @@ function makeTex(c1, c2, c3, rx, ry, mode = 'tile') {
   const ctx = c.getContext('2d'); ctx.fillStyle = c1; ctx.fillRect(0, 0, 256, 256);
   if (mode === 'tile') {
     for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 32) { ctx.fillStyle = ((x + y) / 32) % 2 ? c1 : c2; ctx.fillRect(x + 1, y + 1, 30, 30); }
+  } else if (mode === 'wood') {
+    ctx.strokeStyle = c3; ctx.lineWidth = 2;
+    for (let y = 0; y < 256; y += 24) { ctx.fillStyle = y % 48 ? c1 : c2; ctx.fillRect(0, y, 256, 22); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+  } else if (mode === 'cobble') {
+    for (let y = 0; y < 256; y += 22) for (let x = 0; x < 256; x += 28) {
+      ctx.fillStyle = ((x + y) % 3 === 0) ? c1 : ((x + y) % 2 === 0 ? c2 : c3);
+      ctx.fillRect(x + (y % 44 ? 10 : 0), y + 1, 25, 19);
+    }
   } else if (mode === 'snow' || mode === 'sand' || mode === 'grass') {
     for (let i = 0; i < 1400; i++) { ctx.fillStyle = i % 2 ? c2 : c3; ctx.fillRect(Math.random() * 256, Math.random() * 256, mode === 'grass' ? 3 : 4, mode === 'grass' ? 7 : 3); }
   } else if (mode === 'brick') {
@@ -49,7 +63,7 @@ function makeTex(c1, c2, c3, rx, ry, mode = 'tile') {
 }
 
 // =================================================
-// 👗 10개국 제씨 의상 (풍성한 헤어 고정 + 진짜 까만 롱패딩 + 대머리 모자 제거!)
+// 👗 10개국 제씨 의상 (완료본 유지: 폭신 퀼팅 까만 롱패딩 + 풍성한 헤어 고정!)
 // =================================================
 const OUTFIT_MAP = {
   kr: { top:'#1f2228', bot:'#1f2228', longPuffer:true, scarf:'#d62828', hat:'none', pat:'puffer' },
@@ -75,7 +89,7 @@ function makeOutfitTex(base, pat) {
       ctx.fillStyle = g; ctx.fillRect(0, y - 24, 256, 32);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
     }
-    ctx.fillStyle = '#9ca3af'; ctx.fillRect(126, 0, 4, 256); // 지퍼 라인
+    ctx.fillStyle = '#9ca3af'; ctx.fillRect(126, 0, 4, 256);
   } else if (pat === 'ugly_xmas') {
     ctx.fillStyle = '#c92a2a'; ctx.fillRect(0, 0, 256, 36); ctx.fillRect(0, 210, 256, 46);
     ctx.fillStyle = '#ffe066'; for (let x = 16; x < 256; x += 32) { ctx.beginPath(); ctx.arc(x, 18, 6, 0, 7); ctx.fill(); ctx.fillRect(x - 6, 224, 12, 12); }
@@ -96,13 +110,9 @@ function makeOutfitTex(base, pat) {
   return new THREE.CanvasTexture(c);
 }
 
-// 풍성한 헤어 빌더 (대머리 방지! 앞머리 + 윗머리 + 뒷단발 + 옆머리!)
 function buildFullHair(colorHex = 0x261c18, style = 'bob') {
   const hg = new THREE.Group(), hm = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78 });
-  // 정수리 + 뒤통수 꽉 채운 헤어 돔
-  const top = at(new THREE.Mesh(new THREE.SphereGeometry(0.258, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hm), 0, 1.88, -0.02);
-  hg.add(top);
-  // 앞머리 (이마를 자연스럽게 감싸서 절대 대머리처럼 안 보임!)
+  hg.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.258, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hm), 0, 1.88, -0.02));
   [-0.1, 0, 0.1].forEach((bx, i) => {
     const bang = at(new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), hm), bx, 1.98 - Math.abs(i - 1) * 0.02, 0.18);
     bang.scale.set(1.15, 0.72, 0.75); hg.add(bang);
@@ -132,7 +142,6 @@ function buildJessyForSpot(spotId) {
   rightLeg = makeLeg(-0.13); g.add(rightLeg); leftLeg = makeLeg(0.13); g.add(leftLeg);
 
   if (o.longPuffer) {
-    // 🖤 진짜 폭신폭신한 한국 까만 롱패딩! (쿠션 퀼팅 5단 + 은색 지퍼 + 하이넥 칼라!)
     const pfMat = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.4, metalness: 0.12 });
     const seamMat = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.5 });
     [0.54, 0.76, 0.98, 1.2, 1.42].forEach((y, idx) => {
@@ -144,9 +153,7 @@ function buildJessyForSpot(spotId) {
         line.rotation.x = Math.PI / 2; line.scale.set(1.06, 0.88, 1); g.add(line);
       }
     });
-    // 중앙 은색 지퍼 & 주머니
     g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.05, 0.03), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 })), 0, 0.98, 0.255));
-    // 뒤에 달린 폭신한 패딩 후드!
     const hood = at(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), pfMat), 0, 1.56, -0.18); hood.scale.set(1.15, 0.85, 0.85); g.add(hood);
   } else if (o.longCoat) {
     const coat = at(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.33, 1.12, 20), topMat), 0, 1.02, 0); coat.castShadow = true; g.add(coat);
@@ -164,7 +171,6 @@ function buildJessyForSpot(spotId) {
     const p = new THREE.Group(); p.position.set(s * (o.longPuffer ? 0.31 : 0.27), 1.5, 0);
     const armCol = o.longPuffer ? new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.4, metalness: 0.12 }) : (o.dress ? skin : topMat);
     const a = at(new THREE.Mesh(new THREE.CylinderGeometry(o.longPuffer ? 0.095 : 0.065, o.longPuffer ? 0.08 : 0.054, 0.52, 14), armCol), s * 0.02, -0.26, 0); a.rotation.z = s * -0.14; a.castShadow = true; p.add(a);
-    // 패딩 팔 퀼팅 디테일
     if (o.longPuffer) {
       [-0.18, -0.34].forEach(ry => { const tr = at(new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 6, 14), new THREE.MeshStandardMaterial({ color: 0x101216 })), s * 0.02, ry, 0); tr.rotation.x = Math.PI / 2; p.add(tr); });
     }
@@ -179,7 +185,6 @@ function buildJessyForSpot(spotId) {
     g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.05), new THREE.MeshStandardMaterial({ color: o.scarf })), 0.1, 1.42, 0.24));
   }
 
-  // 얼굴 + 풍성한 헤어 항상 장착!
   g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, 10), skin), 0, 1.64, 0));
   const head = at(new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 24), skin), 0, 1.86, 0); head.castShadow = true; g.add(head);
   [-0.085, 0.085].forEach(ex => {
@@ -188,11 +193,8 @@ function buildJessyForSpot(spotId) {
     const bl = at(new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf2948d })), ex * 1.45, 1.805, 0.215); bl.scale.set(1.2, 0.65, 0.3); g.add(bl);
   });
   const sm = at(new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 8, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0xb84c4c })), 0, 1.79, 0.234); sm.rotation.z = Math.PI; g.add(sm);
-
-  // 풍성한 단발 헤어 (모든 나라 공통 — 절대 대머리 안 됨!)
   g.add(buildFullHair(0x261c18, 'bob'));
 
-  // 헤어 위에 예쁘게 얹는 모자/장식
   const hm = new THREE.MeshStandardMaterial({ color: o.hatCol || 0xd62828, roughness: 0.8 });
   if (o.hat === 'ribbon') {
     const r = at(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.08), hm), 0.16, 2.08, 0.08); r.rotation.z = -0.35; g.add(r);
@@ -211,7 +213,7 @@ function buildJessyForSpot(spotId) {
 }
 
 // =================================================
-// 👥 양팔·다리·구두·표정·헤어 완벽 구현! NPC & 연말 북적이는 군중 빌더!
+// 👥 NPC & 북적이는 18명 연말 군중 (7가지 개성 모션! 일렬 걷기·단체 춤 완전 삭제!)
 // =================================================
 function createDetailedPerson(look) {
   const g = new THREE.Group();
@@ -220,7 +222,6 @@ function createDetailedPerson(look) {
   const pm = new THREE.MeshStandardMaterial({ color: look.pants, roughness: 0.85 });
   const shoeM = new THREE.MeshStandardMaterial({ color: 0x221f1e, roughness: 0.65 });
 
-  // 다리 + 신발
   const lLeg = new THREE.Group(); lLeg.position.set(-0.12, 0.88, 0);
   lLeg.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.068, 0.76, 12), pm), 0, -0.42, 0));
   lLeg.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.24), shoeM), 0, -0.82, 0.04)); g.add(lLeg);
@@ -228,11 +229,9 @@ function createDetailedPerson(look) {
   rLeg.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.068, 0.76, 12), pm), 0, -0.42, 0));
   rLeg.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.24), shoeM), 0, -0.82, 0.04)); g.add(rLeg);
 
-  // 상체 코트/니트 + 칼라/스카프
   const body = at(new THREE.Mesh(new THREE.CylinderGeometry(0.22, look.coat ? 0.28 : 0.24, look.coat ? 0.96 : 0.78, 16), sm), 0, look.coat ? 1.12 : 1.2, 0); body.castShadow = true; g.add(body);
   if (look.scarf) { const sc = at(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.05, 8, 18), new THREE.MeshStandardMaterial({ color: look.scarf })), 0, 1.56, 0); sc.rotation.x = Math.PI / 2; g.add(sc); }
 
-  // 양팔 + 소매 + 손! (절대 팔 누락 없음!)
   const lArm = new THREE.Group(); lArm.position.set(-0.27, 1.48, 0);
   const laMesh = at(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 12), sm), -0.03, -0.24, 0); laMesh.rotation.z = 0.14; laMesh.castShadow = true; lArm.add(laMesh);
   lArm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), skin), -0.06, -0.5, 0)); g.add(lArm);
@@ -241,18 +240,36 @@ function createDetailedPerson(look) {
   const raMesh = at(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 12), sm), 0.03, -0.24, 0); raMesh.rotation.z = -0.14; raMesh.castShadow = true; rArm.add(raMesh);
   rArm.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), skin), 0.06, -0.5, 0)); g.add(rArm);
 
-  // 목, 머리, 귀, 눈(흰 반짝이!), 볼터치, 미소, 풍성한 헤어!
-  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 10), skin), 0, 1.62, 0));
-  const head = at(new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 20), skin), 0, 1.84, 0); head.castShadow = true; g.add(head);
-  [-0.078, 0.078].forEach(ex => {
-    const e = at(new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a120e })), ex, 1.84, 0.215); e.scale.set(0.9, 1.15, 0.6); g.add(e);
-    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })), ex + 0.009, 1.852, 0.232));
-    const bl = at(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf2948d })), ex * 1.45, 1.79, 0.205); bl.scale.set(1.2, 0.6, 0.3); g.add(bl);
-  });
-  const smile = at(new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.008, 8, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9b3e36 })), 0, 1.77, 0.22); smile.rotation.z = Math.PI; g.add(smile);
-  g.add(buildFullHair(look.hair || 0x261c18, look.hairStyle || 'bob'));
+  // 소품: 셀카폰 / 따뜻한 음료 컵
+  let flashMesh = null;
+  if (look.prop === 'phone') {
+    const phone = at(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.025), new THREE.MeshStandardMaterial({ color: 0x1e293b })), 0.08, -0.54, 0.08);
+    const scr = at(new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.12), new THREE.MeshBasicMaterial({ color: 0x93c5fd })), 0, 0, -0.014);
+    phone.add(scr);
+    flashMesh = at(new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })), 0, 0.05, 0.04);
+    phone.add(flashMesh);
+    rArm.add(phone);
+  } else if (look.prop === 'cup') {
+    const cup = at(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.044, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc })), 0.06, -0.54, 0.06);
+    cup.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10), new THREE.MeshStandardMaterial({ color: 0xd97706 })), 0, 0.07, 0));
+    rArm.add(cup);
+  }
 
-  g.userData.limbs = { lLeg, rLeg, lArm, rArm };
+  const headPivot = new THREE.Group(); headPivot.position.set(0, 1.62, 0);
+  headPivot.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 10), skin), 0, 0.02, 0));
+  const head = at(new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 20), skin), 0, 0.22, 0); head.castShadow = true; headPivot.add(head);
+  [-0.078, 0.078].forEach(ex => {
+    const e = at(new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a120e })), ex, 0.22, 0.215); e.scale.set(0.9, 1.15, 0.6); headPivot.add(e);
+    headPivot.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })), ex + 0.009, 0.232, 0.232));
+    const bl = at(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf2948d })), ex * 1.45, 0.17, 0.205); bl.scale.set(1.2, 0.6, 0.3); headPivot.add(bl);
+  });
+  const smile = at(new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.008, 8, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9b3e36 })), 0, 0.15, 0.22); smile.rotation.z = Math.PI; headPivot.add(smile);
+  const hair = buildFullHair(look.hair || 0x261c18, look.hairStyle || 'bob');
+  hair.position.y = -1.62;
+  headPivot.add(hair);
+  g.add(headPivot);
+
+  g.userData.limbs = { lLeg, rLeg, lArm, rArm, headPivot, flashMesh };
   return g;
 }
 
@@ -262,34 +279,42 @@ function createNPC(look, spot, pos, rot = 0) {
   g.position.copy(pos); g.rotation.y = rot; worldGroup.add(g);
   const m = at(createMarker(0xffe066), pos.x, pos.y + 2.55, pos.z); worldGroup.add(m);
   registerNameplate(g, spot.npc.badge, spot.npc.name, false, 2.38);
-  interactables.push({ id: 'npc', type: 'npc', btn: `💬 ${spot.npc.name}과(와) 대화 [E]`, pos: pos.clone(), radius: 2.9, marker: m, mesh: g });
+  interactables.push({ id: 'npc', type: 'npc', btn: `💬 ${spot.npc.name}과(와) 대화 [E]`, pos: pos.clone(), radius: 3.0, marker: m, mesh: g });
   return g;
 }
 
-// 🎉 모든 10개 도시에 북적이는 연말 관광객/현지인 군중 자동 배치!
+function createBench(x, y, z, rotY = 0, woodCol = 0x7c5338) {
+  const b = new THREE.Group(), wm = new THREE.MeshStandardMaterial({ color: woodCol, roughness: 0.8 }), im = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 });
+  b.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.62), wm), 0, 0.52, 0));
+  b.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 0.1), wm), 0, 0.86, -0.26));
+  [-0.85, 0.85].forEach(lx => b.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.55), im), lx, 0.26, 0)));
+  b.position.set(x, y, z); b.rotation.y = rotY; worldGroup.add(b);
+  return b;
+}
+
 const CROWD_PALETTES = {
-  kr: [0x1c1e24, 0x2b303a, 0x8f2d21, 0x45505e, 0xe8ddc2],
-  us: [0x991b1b, 0x15803d, 0x1d4ed8, 0xd97706, 0x3b2f2f],
-  pe: [0xc93b2b, 0xe76f51, 0x2a9d8f, 0xe9c46a, 0x6b21a8],
-  tw: [0xd97706, 0x2d6a4f, 0xe6d5b8, 0xb53d28, 0x334155],
-  ch: [0x1d3557, 0xd62828, 0xf1faee, 0x457b9d, 0x6d597a],
-  fr: [0xb88652, 0x7a1c28, 0x1f2937, 0x475569, 0xd6c7b2],
-  gr: [0xfaf8f2, 0x38bdf8, 0xf472b6, 0x1d4ed8, 0xe9c46a],
-  tr: [0xc25934, 0x2a9d8f, 0xe9c46a, 0x6d2e46, 0x264653],
-  jp: [0x1e2d4f, 0xc93b4b, 0xf9a8d4, 0x4a5568, 0xd4a359],
-  id: [0xf27457, 0x2a9d8f, 0xfacc15, 0x0ea5e9, 0xec4899]
+  kr: [0x1c1e24, 0x2b303a, 0x8f2d21, 0x45505e, 0xe8ddc2, 0x334155],
+  us: [0x991b1b, 0x15803d, 0x1d4ed8, 0xd97706, 0x6b21a8, 0x334155],
+  pe: [0xc93b2b, 0xe76f51, 0x2a9d8f, 0xe9c46a, 0x6b21a8, 0x1e3a5f],
+  tw: [0xd97706, 0x2d6a4f, 0xe6d5b8, 0xb53d28, 0x334155, 0x7c3aed],
+  ch: [0x1d3557, 0xd62828, 0xf1faee, 0x457b9d, 0x6d597a, 0x2a9d8f],
+  fr: [0xb88652, 0x7a1c28, 0x1f2937, 0x475569, 0xd6c7b2, 0x3b4252],
+  gr: [0xfaf8f2, 0x38bdf8, 0xf472b6, 0x1d4ed8, 0xe9c46a, 0x14b8a6],
+  tr: [0xc25934, 0x2a9d8f, 0xe9c46a, 0x6d2e46, 0x264653, 0xd97706],
+  jp: [0x1e2d4f, 0xc93b4b, 0xf9a8d4, 0x4a5568, 0xd4a359, 0x2d6a4f],
+  id: [0xf27457, 0x2a9d8f, 0xfacc15, 0x0ea5e9, 0xec4899, 0x84cc16]
 };
 const CROWD_LINES = {
-  kr: ['🎵 아리랑 너무 좋다!', '2027 복 많이 받으세요!', '해 뜨기 직전이다!'],
-  us: ['Happy 2027! 🎆', 'Love Jingle Bells!', '5, 4, 3, 2, 1!'],
-  pe: ['¡Feliz Año!', '안데스 노래 최고!', '알파카 귀엽다!'],
-  tw: ['新年快樂!', '望春風 오르골 좋다!', '천등 날려요!'],
-  ch: ['Frohes neues Jahr!', 'Stille Nacht 🎶', '야호~!!'],
-  fr: ['Bonne Année!', 'Joyeux Noël! 🕯️', '파리 최고!'],
-  gr: ['Καλή Χρονιά!', '에게해 시원해!', '종소리 좋다~'],
-  tr: ['Mutlu Yıllar!', '열기구 대박!', '소원 빌자!'],
-  jp: ['あけおめ! 🎍', '사쿠라 멜로디 좋다!', '후지산 멋져!'],
-  id: ['Selamat Tahun Baru!', '발리 가믈란 평화로워~', '바다 예쁘다!']
+  kr: ['🎵 아리랑 선율 들으니 뭉클해!', '떡국 냄새 최고다 🍲', '2027 해 뜬다! 사진 찍자 📸', '새해 복 많이 받으세요!'],
+  us: ['🎵 Jingle Bells on Broadway!', '5, 4, 3, 2, 1! Happy 2027! 🎆', 'Selfie by the big LED! 📸', 'Hot cocoa hits the spot ☕'],
+  pe: ['🎵 El Cóndor Pasa가 울려 퍼지네!', '¡Feliz Año Nuevo 2027!', '해시계 신비로워 ☀️', '운해랑 셀카 찍자 📸'],
+  tw: ['🎵 望春風 오르골 너무 따뜻해!', '산림열차 곧 출발한대요 🚂', '우롱차 한 잔 마시며 힐링 🍵', '新年快樂 2027!'],
+  ch: ['🎵 Stille Nacht 종소리 평화로워', '치즈 퐁듀 냄새 대박 🧀', '알펜글로우 진짜 핑크빛이야!', 'Frohes neues Jahr!'],
+  fr: ['🎵 Les Anges 캐롤 낭만적이야!', '에펠탑 반짝이는 거 봐 ✨', '따뜻한 카페라떼 최고 ☕', 'Bonne Année 2027!'],
+  gr: ['🎵 지중해 기타 선율 시원하다!', '에게해 물 색깔 실화야? 🌊', '파란 돔 배경 셀카 📸', 'Καλή Χρονιά 2027!'],
+  tr: ['🎵 위스퀴다르 민요 흥겹다!', '열기구 불꽃 올라간다 🔥', '하늘이 동화 속 같아 🎈', 'Mutlu Yıllar 2027!'],
+  jp: ['🎵 사쿠라 고토 음색 청아해!', '오미쿠지 대길 뽑았다 🎋', '후지산에 첫 햇살 비친다!', 'あけましておめでとう!'],
+  id: ['🎵 발리 가믈란 소리 평화로워~', '거울 연못에 하늘이 비쳐 🪷', '꽃잎 등불 너무 예쁘다 ✨', 'Selamat Tahun Baru!']
 };
 
 function spawnAutoFestiveCrowd(spot) {
@@ -297,73 +322,196 @@ function spawnAutoFestiveCrowd(spot) {
   const lines = CROWD_LINES[spot.id] || CROWD_LINES.kr;
   const isWarm = ['gr', 'id', 'pe'].includes(spot.id);
   const hFn = PLACE_HEIGHT[spot.id] || (() => 0.2);
+  const bFn = PLACE_BOUNDS[spot.id] || ((x, z) => Math.abs(x) < 12 && z > -18 && z < 12);
+  const swimFn = PLACE_SWIM[spot.id] || (() => false);
+  const cfg = PLACE_CROWD_CFG[spot.id] || {};
+  const benches = cfg.benches || [];
+  const gazeTarget = cfg.gazeTarget || new THREE.Vector3(0, 14, -30);
 
-  // 아래 광장 산책객 9명 + 10m 위 정상 전망대 해돋이 구경꾼 6명 = 총 15명 북적북적!
-  for (let i = 0; i < 15; i++) {
-    const onTop = i >= 9;
-    const bx = onTop ? ((i - 9) - 2.5) * 2.4 : (Math.random() - 0.5) * 18;
-    const bz = onTop ? -14.2 - Math.random() * 2.8 : 4.2 + Math.random() * 6.2;
-    const by = hFn(bx, bz);
-    const pMesh = createDetailedPerson({
-      shirt: pal[i % pal.length],
-      pants: isWarm ? 0x334155 : 0x1e2026,
-      hair: [0x1c1714, 0x3b2820, 0x6b4f3a, 0x261c18][i % 4],
-      hairStyle: i % 2 === 0 ? 'bob' : 'short',
-      coat: !isWarm,
-      scarf: !isWarm && i % 2 === 0 ? pal[(i + 2) % pal.length] : null
-    });
-    pMesh.position.set(bx, by, bz);
-    pMesh.rotation.y = onTop ? Math.PI : Math.random() * Math.PI * 2;
-    worldGroup.add(pMesh);
+  const hairCols = [0x1c1714, 0x3b2820, 0x6b4f3a, 0x261c18, 0x8c6239, 0x4a3228];
+  const skins = [0xf7cca9, 0xebb991, 0xd8a27a, 0xf2c29d];
 
-    // 4명마다 귀여운 연말 대사/노래 감상 말풍선 표시!
-    if (i % 4 === 0) {
-      const bubble = document.createElement('div');
-      bubble.className = 'nameplate';
-      bubble.style.fontSize = '9.5px';
-      bubble.style.padding = '2px 7px';
-      bubble.style.background = 'rgba(255,250,235,0.88)';
-      bubble.textContent = lines[Math.floor(i / 4) % lines.length];
-      document.getElementById('nameplate-layer').appendChild(bubble);
-      nameplates.push({ obj3d: pMesh, el: bubble, yOffset: 2.38, isMe: false });
+  const pickSafePos = (seed) => {
+    const spots = cfg.spots || [];
+    if (spots.length && seed < spots.length) return spots[seed];
+    for (let tries = 0; tries < 28; tries++) {
+      const rx = (Math.random() - 0.5) * 24;
+      const rz = -16 + Math.random() * 28;
+      if (bFn(rx, rz) && !swimFn(rx, rz) && Math.hypot(rx - playerPos.x, rz - playerPos.z) > 2.6) {
+        return { x: rx, z: rz };
+      }
     }
+    return { x: (seed % 5 - 2) * 2.2, z: 6 + (seed % 3) * 1.4 };
+  };
 
-    crowdAgents.push({
-      mesh: pMesh, onTop, baseX: bx, baseZ: bz, by,
-      phase: i * 1.3, range: onTop ? 0.45 : 2.2, speed: 0.4 + (i % 4) * 0.14
+  const makeLook = (i, prop = null) => ({
+    shirt: pal[i % pal.length],
+    pants: isWarm ? [0x334155, 0x475569, 0x78716c][i % 3] : [0x1e2026, 0x292e3a, 0x3b332e][i % 3],
+    hair: hairCols[i % hairCols.length],
+    skin: skins[i % skins.length],
+    hairStyle: ['bob', 'short', 'ponytail'][i % 3],
+    coat: !isWarm && i % 3 !== 2,
+    scarf: !isWarm && i % 2 === 0 ? pal[(i + 2) % pal.length] : null,
+    prop
+  });
+
+  const attachBubble = (mesh, text) => {
+    const bubble = document.createElement('div');
+    bubble.className = 'nameplate';
+    bubble.style.fontSize = '9.5px';
+    bubble.style.padding = '2px 7px';
+    bubble.style.background = 'rgba(255,250,235,0.9)';
+    bubble.textContent = text;
+    document.getElementById('nameplate-layer').appendChild(bubble);
+    nameplates.push({ obj3d: mesh, el: bubble, yOffset: 2.38, isMe: false });
+  };
+
+  let idx = 0;
+  // 1) 벤치 휴식 (2명)
+  benches.slice(0, 2).forEach((bn, bi) => {
+    const by = hFn(bn.x, bn.z);
+    const pMesh = createDetailedPerson(makeLook(idx++, bi === 0 ? 'cup' : null));
+    const offset = (bi % 2 === 0 ? -0.42 : 0.42);
+    pMesh.position.set(bn.x + Math.cos(bn.rotY || 0) * offset, by - 0.16, bn.z - Math.sin(bn.rotY || 0) * offset);
+    pMesh.rotation.y = bn.rotY || 0;
+    worldGroup.add(pMesh);
+    crowdAgents.push({ mesh: pMesh, mode: 'sit', baseY: pMesh.position.y, phase: idx * 1.1, speed: 1.0 + bi * 0.3 });
+  });
+
+  // 2) 마주 보고 수다 커플 2쌍 (4명)
+  for (let pair = 0; pair < 2; pair++) {
+    const center = pickSafePos(idx);
+    const by = hFn(center.x, center.z);
+    const ang = pair * 1.7 + 0.5;
+    [-0.52, 0.52].forEach((side, si) => {
+      const px = center.x + Math.cos(ang) * side, pz = center.z + Math.sin(ang) * side;
+      const pMesh = createDetailedPerson(makeLook(idx++, si === 0 && pair === 1 ? 'cup' : null));
+      pMesh.position.set(px, by, pz);
+      pMesh.rotation.y = Math.atan2(center.x - px, center.z - pz);
+      worldGroup.add(pMesh);
+      if (si === 0) attachBubble(pMesh, lines[pair % lines.length]);
+      crowdAgents.push({ mesh: pMesh, mode: 'chat', baseY: by, phase: idx * 1.4, speed: 1.3 + si * 0.4 });
     });
   }
+
+  // 3) 나머지 12명: 셀카 / 환호점프 / 음료 / 하늘감상 / 자유 2D 산책 골고루 분배! (총 18명)
+  const modes = ['stroll','selfie','cheer','drink','gaze','stroll','selfie','gaze','cheer','stroll','drink','gaze'];
+  modes.forEach((mode, mi) => {
+    const pt = pickSafePos(idx);
+    const by = hFn(pt.x, pt.z);
+    const prop = mode === 'selfie' ? 'phone' : (mode === 'drink' ? 'cup' : null);
+    const pMesh = createDetailedPerson(makeLook(idx++, prop));
+    pMesh.position.set(pt.x, by, pt.z);
+    pMesh.rotation.y = Math.atan2(gazeTarget.x - pt.x, gazeTarget.z - pt.z) + (mode === 'selfie' ? Math.PI * 0.85 : (Math.random() - 0.5) * 0.6);
+    worldGroup.add(pMesh);
+
+    if (mi === 1 || mi === 4 || mi === 8) attachBubble(pMesh, lines[(mi + 1) % lines.length]);
+
+    // 자유 2D 산책은 각자 다른 타원 반경·속도·방향!
+    crowdAgents.push({
+      mesh: pMesh, mode, baseX: pt.x, baseZ: pt.z, baseY: by,
+      rx: 1.4 + (mi % 3) * 0.9, rz: 1.1 + ((mi + 1) % 3) * 0.85,
+      dir: mi % 2 === 0 ? 1 : -1,
+      phase: mi * 1.73 + Math.random() * 2,
+      speed: 0.35 + (mi % 5) * 0.11,
+      bFn, hFn, swimFn
+    });
+  });
 }
 
 // =================================================
-// 공용 프롭들
+// 🌲 11번 자연물 다양화 빌더 (도시별 고유 수종·높이·기울기·색상 변주!)
 // =================================================
-function createSunriseSun(x, y, z, col = 0xffb74d) {
+function createDiverseTree(species = 'korean_pine', seed = 1) {
+  const r = (k) => { const s = Math.sin(seed * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); };
+  const sc = 0.82 + r(1) * 0.52;
+  const leanX = (r(2) - 0.5) * 0.16, leanZ = (r(3) - 0.5) * 0.16;
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(6.2, 22, 18), new THREE.MeshBasicMaterial({ color: col, fog: false })));
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(8.5, 20, 16), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, fog: false })));
-  at(g, x, y, z); worldGroup.add(g); ceremonyObjs.sun = g; return g;
+
+  if (species === 'korean_pine') {
+    // 굽은 동해 해송(소나무)
+    const trM = new THREE.MeshStandardMaterial({ color: 0x6b4228, roughness: 0.95 });
+    const tr1 = at(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.8, 8), trM), 0, 0.9, 0); tr1.rotation.z = leanX * 1.8; g.add(tr1);
+    const tr2 = at(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 1.5, 8), trM), -leanX * 1.2, 2.2, 0); tr2.rotation.z = -leanX * 1.2; g.add(tr2);
+    const greens = [0x1f5c3a, 0x266b43, 0x1b4f32];
+    [[0,3.2,0,1.45,0.65],[-0.8,2.6,0.3,1.0,0.5],[0.75,2.8,-0.25,1.05,0.52]].forEach(([x,y,z,rad,sy], i) => {
+      const pad = at(new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), new THREE.MeshStandardMaterial({ color: greens[(i + Math.floor(seed)) % 3], roughness: 0.9 })), x, y, z);
+      pad.scale.set(1.25, sy, 1.15); pad.castShadow = true; g.add(pad);
+    });
+  } else if (species === 'cypress') {
+    // 아리산 거대 삼나무(높고 웅장한 숲)
+    const trM = new THREE.MeshStandardMaterial({ color: 0x543422, roughness: 0.95 });
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 2.8, 9), trM), 0, 1.4, 0));
+    const cols = [0x1b4332, 0x22543d, 0x2d6a4f];
+    [[1.6,2.6,2.8],[1.3,2.5,4.3],[0.95,2.3,5.7],[0.6,1.9,6.9]].forEach(([rad,h,y], i) => {
+      const c = at(new THREE.Mesh(new THREE.ConeGeometry(rad, h, 9), new THREE.MeshStandardMaterial({ color: cols[(i + Math.floor(seed)) % 3], roughness: 0.9 })), 0, y, 0);
+      c.castShadow = true; g.add(c);
+    });
+  } else if (species === 'alpine_fir') {
+    // 스위스 설산 전나무
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x4d3222 })), 0, 0.6, 0));
+    [[1.45,2.1,1.7],[1.12,1.9,2.9],[0.76,1.6,4.0]].forEach(([rad,h,y], i) => {
+      g.add(at(new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x1d4736 : 0x255742, roughness: 0.9 })), 0, y, 0));
+      g.add(at(new THREE.Mesh(new THREE.ConeGeometry(rad * 0.78, h * 0.45, 8), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8 })), 0, y + h * 0.28, 0));
+    });
+  } else if (species === 'sakura') {
+    // 후지산 벚꽃나무 (연분홍·진분홍 변주)
+    const pink = [0xf9a8d4, 0xfbcfe8, 0xf472b6][Math.floor(r(4) * 3)];
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 2.3, 8), new THREE.MeshStandardMaterial({ color: 0x4a352e })), 0, 1.15, 0));
+    [[0,3.2,0,1.25],[-0.95,2.85,0.35,0.92],[0.95,2.95,-0.25,0.98],[0.15,3.4,0.7,0.82]].forEach(([x,y,z,rad]) => {
+      const bl = at(new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), new THREE.MeshStandardMaterial({ color: pink, roughness: 0.85 })), x, y, z);
+      bl.castShadow = true; g.add(bl);
+    });
+  } else if (species === 'autumn_plane') {
+    // 파리 몽마르트르 플라타너스 가로수
+    const col = [0xc28a3a, 0xa86c2c, 0xd4a34a][Math.floor(r(5) * 3)];
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x6b5c4d })), 0, 1.3, 0));
+    [[0,3.4,0,1.25],[-0.75,3.0,0.4,0.85],[0.8,3.1,-0.3,0.9]].forEach(([x,y,z,rad]) => g.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })), x, y, z)));
+  } else if (species === 'bougainvillea') {
+    // 산토리니 부겐빌레아
+    const col = [0xe63980, 0xd946ef, 0xf43f5e][Math.floor(r(6) * 3)];
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.2, 6), new THREE.MeshStandardMaterial({ color: 0x5c4033 })), 0, 0.6, 0));
+    [[0,1.4,0,0.85],[-0.55,1.2,0.3,0.6],[0.55,1.3,-0.2,0.65]].forEach(([x,y,z,rad]) => g.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })), x, y, z)));
+  } else if (species === 'palm') {
+    // 발리 곡선 야자수
+    const bend = 0.08 + r(7) * 0.16;
+    const tr = at(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x7c583c })), 0, 2.25, 0); tr.rotation.z = bend; g.add(tr);
+    const lm = new THREE.MeshStandardMaterial({ color: r(8) > 0.5 ? 0x2f7d3a : 0x3f9142, side: THREE.DoubleSide });
+    for (let i = 0; i < 7; i++) {
+      const a = (Math.PI * 2 / 7) * i + r(9);
+      const l = at(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 2.15), lm), -bend * 2.2 + Math.sin(a) * 0.9, 4.45, Math.cos(a) * 0.9);
+      l.rotation.y = a; l.rotation.x = 0.44; g.add(l);
+    }
+  } else {
+    // 안데스·지중해 올리브/고산 나무
+    const col = species === 'olive' ? 0x6b8e6b : 0x3b7a42;
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 2.0, 8), new THREE.MeshStandardMaterial({ color: 0x6b5344 })), 0, 1.0, 0));
+    [[0,2.7,0,1.05],[-0.7,2.4,0.25,0.75],[0.7,2.5,-0.2,0.8]].forEach(([x,y,z,rad]) => g.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })), x, y, z)));
+  }
+
+  g.rotation.set(leanX, r(10) * Math.PI * 2, leanZ);
+  g.scale.setScalar(sc);
+  return g;
 }
-function createPineTree(snowy = false, sc = 1) {
-  const g = new THREE.Group();
-  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 })), 0, 0.6, 0));
-  [[1.4, 2.0, 1.7], [1.1, 1.8, 2.9], [0.75, 1.5, 4.0]].forEach(([r, h, y]) => {
-    const c = at(new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), new THREE.MeshStandardMaterial({ color: snowy ? 0x26543d : 0x2d6a4f, roughness: 0.9 })), 0, y, 0); c.castShadow = true; g.add(c);
-    if (snowy) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })), 0, y + h * 0.3, 0));
-  });
-  g.scale.setScalar(sc); return g;
-}
+
+// 하위 호환용 래퍼
+function createPineTree(snowy = false, sc = 1) { const t = createDiverseTree(snowy ? 'alpine_fir' : 'korean_pine', Math.random() * 99); t.scale.setScalar(sc); return t; }
 function createLushTree(col = 0x3b7a42, sc = 1) {
   const g = new THREE.Group();
   g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x5c3d2e })), 0, 1.2, 0));
   [[0,3.2,0,1.2],[-0.85,2.8,0.3,0.85],[0.85,2.9,-0.3,0.9],[0.2,3.0,0.8,0.8]].forEach(([x,y,z,r]) => { const l = at(new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })), x, y, z); l.castShadow = true; g.add(l); });
   g.scale.setScalar(sc); return g;
 }
-function createPalmTree() {
-  const g = new THREE.Group(), tr = at(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x7c583c })), 0, 2.2, 0); tr.rotation.z = 0.08; g.add(tr);
-  const lm = new THREE.MeshStandardMaterial({ color: 0x3b8744, side: THREE.DoubleSide });
-  for (let i = 0; i < 7; i++) { const a = (Math.PI * 2 / 7) * i, l = at(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 2.0), lm), 0.16 + Math.sin(a) * 0.88, 4.4, Math.cos(a) * 0.88); l.rotation.y = a; l.rotation.x = 0.42; g.add(l); }
-  return g;
+function createPalmTree() { return createDiverseTree('palm', Math.random() * 99); }
+
+// =================================================
+// 공용 프롭 · 파티클 · 날씨 제어 · 세레모니
+// =================================================
+function createSunriseSun(x, y, z, col = 0xffb74d) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(6.4, 22, 18), new THREE.MeshBasicMaterial({ color: col, fog: false })));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(9.0, 20, 16), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.24, fog: false })));
+  at(g, x, y, z); worldGroup.add(g); ceremonyObjs.sun = g; return g;
 }
 function createAnimal(type) {
   const g = new THREE.Group();
@@ -377,7 +525,7 @@ function createAnimal(type) {
     const sm = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
     g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 14), sm), 0, 0.55, 0));
     g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), sm), 0, 1.25, 0));
-    at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 })), 0, 1.25, 0.42).rotation.x = Math.PI / 2;
+    const nr = at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 })), 0, 1.25, 0.42); nr.rotation.x = Math.PI / 2; g.add(nr);
     const sc = at(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 8, 16), new THREE.MeshStandardMaterial({ color: 0xd62828 })), 0, 0.96, 0); sc.rotation.x = Math.PI / 2; g.add(sc);
   } else if (type === 'seagull') {
     const wm = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
@@ -395,8 +543,8 @@ function createAnimal(type) {
 }
 function createMarker(col = 0xffe066) {
   const m = new THREE.Group();
-  m.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: col })));
-  const r = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff8dc })); r.rotation.x = Math.PI / 2; m.add(r);
+  m.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: col })));
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.024, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff8dc })); r.rotation.x = Math.PI / 2; m.add(r);
   return m;
 }
 function registerNameplate(obj3d, badge, name, isMe = false, yOffset = 2.45) {
@@ -421,12 +569,33 @@ function addSpotInteractable(cfg) {
   const m = at(createMarker(cfg.markerCol || 0xff8fab), cfg.pos.x, cfg.pos.y + (cfg.markerY || 1.7), cfg.pos.z);
   worldGroup.add(m); interactables.push(Object.assign(cfg, { marker: m }));
 }
-function createParticles(col, count = 160) {
+function createParticles(col, count = 200) {
+  if (snowPoints) { worldGroup.remove(snowPoints); snowPoints = null; }
   const geo = new THREE.BufferGeometry(), p = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) { p[i*3] = (Math.random()-0.5)*36; p[i*3+1] = Math.random()*22; p[i*3+2] = (Math.random()-0.5)*46; }
+  for (let i = 0; i < count; i++) { p[i*3] = (Math.random()-0.5)*46; p[i*3+1] = Math.random()*24; p[i*3+2] = (Math.random()-0.5)*52; }
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  snowPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 0.17, transparent: true, opacity: 0.85 }));
+  snowPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 0.18, transparent: true, opacity: 0.88 }));
   worldGroup.add(snowPoints);
+}
+function setSpotWeather(mode) {
+  if (mode === 'snow') {
+    createParticles(0xffffff, 260);
+    showToast('❄️ 하늘에서 포근한 새해 눈송이가 내리기 시작했어요!');
+  } else if (mode === 'clear') {
+    if (snowPoints) { worldGroup.remove(snowPoints); snowPoints = null; }
+    showToast('🌤️ 구름과 눈이 걷히며 하늘이 맑게 개었어요!');
+  } else if (mode === 'fireworks') {
+    spawnSkyFireworks(playerPos.x, playerPos.y + 12, playerPos.z - 16);
+  }
+}
+function spawnConfettiBurst(ox = 0, oy = 2.4, oz = 0, count = 55) {
+  const cols = [0xffe066, 0xff595e, 0x1982c4, 0x8ac926, 0xc084fc, 0xff924c];
+  for (let i = 0; i < count; i++) {
+    const m = at(new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.14), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide })), ox, oy, oz);
+    worldGroup.add(m);
+    const a = Math.random() * Math.PI * 2, sp = 0.06 + Math.random() * 0.16;
+    confettiParticles.push({ m, vx: Math.cos(a) * sp, vy: 0.14 + Math.random() * 0.22, vz: Math.sin(a) * sp, rv: (Math.random() - 0.5) * 0.3, life: 2.8 });
+  }
 }
 function spawnSkyFireworks(ox = 0, oy = 15, oz = -24) {
   const cols = [0xffe066, 0xff6b6b, 0x56cfe1, 0xc084fc, 0x86efac, 0xf4a261];
@@ -442,15 +611,17 @@ function spawnSkyFireworks(ox = 0, oy = 15, oz = -24) {
 }
 function triggerSpotCeremony3D(spotId) {
   spawnSkyFireworks(playerPos.x, playerPos.y + 8, playerPos.z - 14);
+  spawnConfettiBurst(playerPos.x, playerPos.y + 2.5, playerPos.z - 1.5, 40);
   if (ceremonyObjs.sun) ceremonyObjs.sunRising = true;
   if (ceremonyObjs.skyLantern) ceremonyObjs.lanternRising = true;
   if (ceremonyObjs.candles) ceremonyObjs.candles.forEach(c => { c.visible = true; });
   if (ceremonyObjs.bell) ceremonyObjs.bellSwing = 3.5;
+  if (typeof ceremonyObjs.onCeremony === 'function') ceremonyObjs.onCeremony();
   triggerFlash();
 }
 
 // =================================================
-// 🌍 고디테일 3D 세계 대륙 지구본 (2048×1024 실제 위경도 폴리곤!)
+// 🌍 고디테일 3D 세계 대륙 지구본 (2048x1024 완료본 유지!)
 // =================================================
 function latLonToVec3(lat, lon, r) {
   const phi = (90 - lat) * Math.PI / 180, theta = (lon + 180) * Math.PI / 180;
@@ -475,7 +646,6 @@ function buildGlobe3D() {
 
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
   const ctx = c.getContext('2d');
-  // 깊은 바다 그라데이션 + 위경도 금빛 격자
   const ocean = ctx.createLinearGradient(0, 0, 0, 1024);
   ocean.addColorStop(0, '#0a223d'); ocean.addColorStop(0.5, '#124670'); ocean.addColorStop(1, '#0a223d');
   ctx.fillStyle = ocean; ctx.fillRect(0, 0, 2048, 1024);
@@ -484,34 +654,23 @@ function buildGlobe3D() {
   for (let y = 0; y < 1024; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(2048, y); ctx.stroke(); }
 
   const edge = 'rgba(255,236,179,0.45)';
-  // 북아메리카
   drawPolyLL(ctx, [[70,-165],[72,-140],[69,-95],[62,-78],[55,-60],[44,-66],[38,-74],[25,-81],[30,-94],[18,-96],[10,-83],[14,-88],[20,-105],[32,-117],[49,-124],[58,-136],[60,-162]], '#3a7d58', edge);
-  // 그린란드
   drawPolyLL(ctx, [[82,-35],[76,-18],[64,-38],[60,-46],[72,-56],[80,-62]], '#dde8f0', edge);
-  // 남아메리카
   drawPolyLL(ctx, [[12,-72],[10,-62],[2,-50],[-10,-36],[-23,-43],[-35,-54],[-54,-68],[-44,-75],[-18,-71],[-4,-81]], '#438956', edge);
-  // 유럽
   drawPolyLL(ctx, [[71,28],[62,32],[52,24],[45,28],[40,26],[37,22],[41,14],[43,6],[37,-9],[43,-9],[49,-4],[53,5],[58,10],[68,14]], '#4d8a60', edge);
-  // 영국
   drawPolyLL(ctx, [[58,-5],[58,0],[50,1],[51,-5]], '#4d8a60', edge);
-  // 아프리카
   drawPolyLL(ctx, [[37,-6],[36,10],[32,32],[12,44],[0,42],[-16,40],[-34,26],[-34,18],[-18,12],[4,9],[6,-8],[15,-17],[28,-12]], '#6d8a4b', edge);
-  // 마다가스카르
   drawPolyLL(ctx, [[-12,49],[-25,47],[-25,44],[-15,46]], '#528046', edge);
-  // 아시아 (중동·인도·동남아·한국·시베리아 디테일!)
   drawPolyLL(ctx, [[68,32],[74,80],[72,135],[66,174],[58,158],[52,140],[42,131],[39,122],[31,122],[22,114],[10,106],[1,103],[12,98],[22,88],[8,77],[22,68],[25,58],[14,48],[26,35],[36,36],[41,28],[52,36]], '#3f7c58', edge);
-  // 한반도 & 일본 & 대만 & 인도네시아 & 필리핀
   drawPolyLL(ctx, [[41,125],[40,129],[35,129],[35,126],[38,125]], '#58a368', edge);
   drawPolyLL(ctx, [[44,142],[40,141],[35,140],[33,130],[36,136]], '#58a368', edge);
   drawPolyLL(ctx, [[25.3,121.6],[22.0,120.8],[23.5,120.1]], '#ffd166', edge);
   drawPolyLL(ctx, [[-6,106],[-8,116],[-8,120],[-5,112]], '#58a368', edge);
   drawPolyLL(ctx, [[18,120],[14,122],[8,126],[10,122]], '#58a368', edge);
-  // 호주 & 뉴질랜드 & 남극
   drawPolyLL(ctx, [[-12,132],[-16,146],[-28,153],[-38,145],[-34,116],[-22,114]], '#8c7e4f', edge);
   drawPolyLL(ctx, [[-36,174],[-45,168],[-43,172]], '#4d8a60', edge);
   drawPolyLL(ctx, [[-72,-180],[-72,180],[-90,180],[-90,-180]], '#e8f1f8', null);
 
-  // 밤하늘 황금 도시 불빛 점들
   ctx.fillStyle = 'rgba(255,224,130,0.85)';
   [[37.5,127],[40.7,-74],[48.8,2.3],[35.6,139.7],[25,121.5],[51.5,-0.1],[41,-74],[34,-118],[-34,-58],[1.3,103.8],[-33.8,151.2],[30,31],[28,77]].forEach(([lat, lon]) => {
     const x = ((lon + 180) / 360) * 2048, y = ((90 - lat) / 180) * 1024;
@@ -524,10 +683,8 @@ function buildGlobe3D() {
 
   WORLD_SPOTS.forEach(s => {
     const pos = latLonToVec3(s.lat, s.lon, 3.33);
-    const pin = at(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe066 })), pos.x, pos.y, pos.z);
-    earthMesh.add(pin);
-    const halo = at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.35 })), pos.x, pos.y, pos.z);
-    earthMesh.add(halo);
+    earthMesh.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe066 })), pos.x, pos.y, pos.z));
+    earthMesh.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.35 })), pos.x, pos.y, pos.z));
   });
   focusGlobeOn(WORLD_SPOTS[0]);
 }
@@ -544,7 +701,7 @@ function focusGlobeOn(spot) {
 // =================================================
 function initCore3D() {
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 240);
+  camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 260);
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -570,11 +727,11 @@ function enterSpot3D(spot) {
   while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
   if (playerGroup) scene.remove(playerGroup);
   document.getElementById('nameplate-layer').innerHTML = '';
-  nameplates = []; interactables = []; fwParticles = []; snowPoints = null; ceremonyObjs = {};
-  crowdAgents = []; window.PLACE_ANIMS = []; nearTarget = null;
+  nameplates = []; interactables = []; fwParticles = []; confettiParticles = [];
+  snowPoints = null; ceremonyObjs = {}; crowdAgents = []; window.PLACE_ANIMS = []; nearTarget = null;
 
   if (PLACE_BUILDERS[spot.id]) PLACE_BUILDERS[spot.id](spot);
-  spawnAutoFestiveCrowd(spot); // 🎉 어느 도시를 가든 15명의 연말 인파 자동 배치!
+  spawnAutoFestiveCrowd(spot);
 
   playerGroup = buildJessyForSpot(spot.id);
   playerGroup.position.copy(playerPos); playerGroup.rotation.y = playerYaw;
@@ -588,7 +745,7 @@ function setMobileChatCam(on) {
   else camera.clearViewOffset();
 }
 function toggleSprint() { isSprinting = !isSprinting; document.getElementById('sprint-btn').classList.toggle('active', isSprinting); }
-function triggerJump() { if (inGlobe || inChat || !isGrounded) return; velY = 6.4; isGrounded = false; playSfx('jump'); }
+function triggerJump() { if (inGlobe || inChat || !isGrounded) return; velY = 6.6; isGrounded = false; playSfx('jump'); }
 
 function triggerInteract() {
   if (!nearTarget || inChat || inGlobe) return;
@@ -597,8 +754,10 @@ function triggerInteract() {
   else if (nearTarget.type === 'mission') {
     const p = State.spots[currentSpot.id], isNew = !p.mission; p.mission = true;
     playSfx('good'); triggerFlash();
+    let customMsg = null;
+    if (typeof nearTarget.onMission === 'function') customMsg = nearTarget.onMission();
     if (isNew) addScore(100, `${currentSpot.name} 미션 완료!`);
-    showToast(`🎉 ${nearTarget.doneMsg || currentSpot.missionLabel + ' 완료!'}`);
+    showToast(`🎉 ${customMsg || nearTarget.doneMsg || currentSpot.missionLabel + ' 완료!'}`);
     updateHud();
   }
 }
@@ -622,7 +781,7 @@ function setupInput(dom) {
     else camYaw -= (e.clientX - lx) * 0.007;
     lx = e.clientX; ly = e.clientY;
   });
-  dom.addEventListener('wheel', e => { if (!inGlobe && !inChat) camDist = Math.max(3.6, Math.min(12, camDist + e.deltaY * 0.004)); }, { passive: true });
+  dom.addEventListener('wheel', e => { if (!inGlobe && !inChat) camDist = Math.max(3.6, Math.min(13, camDist + e.deltaY * 0.004)); }, { passive: true });
 
   let cTid = null, ltx = 0;
   dom.addEventListener('touchstart', e => { if (inChat) return; for (const t of e.changedTouches) if (cTid === null) { cTid = t.identifier; ltx = t.clientX; } }, { passive: true });
@@ -636,154 +795,4 @@ function setupInput(dom) {
   jz.addEventListener('touchstart', e => { e.stopPropagation(); jTid = e.changedTouches[0].identifier; upd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
   jz.addEventListener('touchmove', e => { e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === jTid) upd(t.clientX, t.clientY); }, { passive: true });
   jz.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === jTid) { jTid = null; rst(); } });
-  jz.addEventListener('mousedown', e => { e.stopPropagation(); jM = true; upd(e.clientX, e.clientY); });
-  window.addEventListener('mousemove', e => { if (jM) upd(e.clientX, e.clientY); });
-  window.addEventListener('mouseup', () => { if (jM) { jM = false; rst(); } });
-}
-
-function getNextGoalObj() {
-  if (!currentSpot) return null; const p = State.spots[currentSpot.id];
-  if (!p.talked) return interactables.find(x => x.type === 'npc');
-  if (!p.mission) return interactables.find(x => x.type === 'mission');
-  if (!p.wished) return interactables.find(x => x.type === 'wish');
-  return null;
-}
-function drawMinimapAndCompass() {
-  const goal = getNextGoalObj(), arrow = document.getElementById('compass-arrow'), distEl = document.getElementById('goal-dist');
-  if (goal) {
-    const dx = goal.pos.x - playerPos.x, dz = goal.pos.z - playerPos.z;
-    arrow.style.transform = `rotate(${((Math.atan2(dx, -dz) + camYaw) * 180 / Math.PI).toFixed(1)}deg)`;
-    distEl.textContent = `목표까지 약 ${Math.round(Math.hypot(dx, dz))}m · 화살표 방향!`;
-  } else { arrow.style.transform = 'rotate(0deg)'; distEl.textContent = '이 명소 완료! 지구본으로 이동해 보세요!'; }
-  const cv = document.getElementById('minimap'); if (!cv) return;
-  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
-  ctx.fillStyle = '#0f1628'; ctx.fillRect(0, 0, W, H);
-  const tx = x => ((x + 16) / 32) * W, ty = z => ((z + 24) / 38) * H;
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(tx(-12), ty(-20), tx(12) - tx(-12), ty(12) - ty(-20));
-  interactables.forEach(it => { ctx.fillStyle = it.type === 'wish' ? '#ffe066' : it.type === 'mission' ? '#ff8fab' : '#38bdf8'; ctx.beginPath(); ctx.arc(tx(it.pos.x), ty(it.pos.z), 4.5, 0, 7); ctx.fill(); });
-  ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(tx(playerPos.x), ty(playerPos.z), 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-}
-
-const clock = new THREE.Clock();
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsedTime();
-
-  if (inGlobe) {
-    if (globeHoldTimer > 0) globeHoldTimer -= dt; else globeTargetYaw += dt * 0.07;
-    globeYaw += (globeTargetYaw - globeYaw) * 0.07; globePitch += (globeTargetPitch - globePitch) * 0.07;
-    earthMesh.rotation.y = globeYaw; earthMesh.rotation.x = globePitch;
-    camera.position.lerp(new THREE.Vector3(0, 0.3, 8.8), 0.08); camera.lookAt(0, 0, 0);
-    renderer.render(scene, camera); return;
-  }
-
-  PLACE_ANIMS.forEach(fn => fn(dt, t));
-  // 군중 산책 & 팔다리 흔들기!
-  crowdAgents.forEach(c => {
-    const nx = c.baseX + Math.sin(t * c.speed + c.phase) * c.range;
-    const dx = nx - c.mesh.position.x;
-    c.mesh.position.x = nx;
-    c.mesh.position.y = c.by + (Math.abs(dx) > 0.002 ? Math.abs(Math.sin(t * 6 + c.phase)) * 0.03 : 0);
-    if (!c.onTop && Math.abs(dx) > 0.001) c.mesh.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    const lb = c.mesh.userData.limbs;
-    if (lb) {
-      const sw = c.onTop ? Math.sin(t * 3 + c.phase) * 0.25 : Math.sin(t * 5 + c.phase) * 0.45;
-      lb.lLeg.rotation.x = c.onTop ? 0 : sw; lb.rLeg.rotation.x = c.onTop ? 0 : -sw;
-      lb.lArm.rotation.x = c.onTop ? -2.2 + sw : -sw * 0.7; lb.rArm.rotation.x = c.onTop ? -2.2 - sw : sw * 0.7;
-    }
-  });
-
-  if (ceremonyObjs.sunRising && ceremonyObjs.sun && ceremonyObjs.sun.position.y < 16) ceremonyObjs.sun.position.y += dt * 2.2;
-  if (ceremonyObjs.lanternRising && ceremonyObjs.skyLantern) { ceremonyObjs.skyLantern.position.y += dt * 2.5; ceremonyObjs.skyLantern.rotation.y += dt; }
-  if (ceremonyObjs.bell && ceremonyObjs.bellSwing > 0) { ceremonyObjs.bellSwing -= dt; ceremonyObjs.bell.rotation.z = Math.sin(t * 10) * 0.35 * ceremonyObjs.bellSwing; }
-
-  if (snowPoints) {
-    const sp = snowPoints.geometry.attributes.position;
-    for (let i = 0; i < sp.count; i++) { let y = sp.getY(i) - dt * 2.4; if (y < 0) y = 21; sp.setY(i, y); }
-    sp.needsUpdate = true;
-  }
-  for (let i = fwParticles.length - 1; i >= 0; i--) {
-    const f = fwParticles[i]; f.m.position.x += f.vx; f.m.position.y += f.vy; f.m.position.z += f.vz; f.vy -= 0.005; f.life -= dt * 0.65;
-    f.m.scale.setScalar(Math.max(0.01, f.life));
-    if (f.life <= 0) { worldGroup.remove(f.m); fwParticles.splice(i, 1); }
-  }
-
-  interactables.forEach((it, i) => {
-    if (it.marker) {
-      const p = State.spots[currentSpot.id];
-      it.marker.visible = (it.type === 'npc' && !p.talked) || (it.type === 'mission' && !p.mission) || (it.type === 'wish' && !p.wished);
-      it.marker.rotation.y = t * 2 + i; it.marker.position.y = it.pos.y + (it.markerY || (it.type === 'npc' ? 2.55 : 1.7)) + Math.sin(t * 3 + i) * 0.1;
-    }
-  });
-
-  let moving = false;
-  if (!inChat && playerGroup) {
-    let ix = joyVec.x, iz = joyVec.y;
-    if (keys['KeyW'] || keys['ArrowUp']) iz -= 1; if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
-    if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1; if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-    const sprinting = isSprinting || keys['ShiftLeft'] || keys['ShiftRight'], sp = sprinting ? 9.2 : 5.6;
-    const len = Math.hypot(ix, iz);
-    if (len > 0.08) {
-      moving = true; ix /= Math.max(1, len); iz /= Math.max(1, len);
-      const sY = Math.sin(camYaw), cY = Math.cos(camYaw);
-      const mx = (ix * cY + iz * sY) * sp * dt, mz = (-ix * sY + iz * cY) * sp * dt;
-      const wb = PLACE_BOUNDS[currentSpot.id] || ((x, z) => Math.abs(x) < 13 && z > -22 && z < 13);
-      if (wb(playerPos.x + mx, playerPos.z)) playerPos.x += mx;
-      if (wb(playerPos.x, playerPos.z + mz)) playerPos.z += mz;
-      let diff = Math.atan2(mx, mz) - playerYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
-      playerYaw += diff * 0.2; walkCycle += dt * (sprinting ? 17 : 11);
-    }
-
-    const hFn = PLACE_HEIGHT[currentSpot.id] || (() => 0.2), swimFn = PLACE_SWIM[currentSpot.id];
-    const swimming = swimFn ? swimFn(playerPos.x, playerPos.z) : false, gy = hFn(playerPos.x, playerPos.z);
-    if (swimming) { playerPos.y += (gy - 0.55 + Math.sin(t * 4) * 0.08 - playerPos.y) * 0.2; isGrounded = true; velY = 0; }
-    else if (!isGrounded || playerPos.y > gy + 0.05) { velY -= 17.5 * dt; playerPos.y += velY * dt; if (playerPos.y <= gy) { playerPos.y = gy; velY = 0; isGrounded = true; } }
-    else playerPos.y += (gy - playerPos.y) * 0.32;
-
-    playerGroup.position.copy(playerPos); playerGroup.rotation.y = playerYaw;
-    if (moving || swimming) {
-      const sw = Math.sin(walkCycle + (swimming ? t * 4 : 0)) * (sprinting ? 0.8 : 0.55);
-      leftLeg.rotation.x = sw; rightLeg.rotation.x = -sw;
-      leftArm.rotation.x = swimming ? -1.4 + sw * 0.5 : -sw * 0.65; rightArm.rotation.x = swimming ? -1.4 - sw * 0.5 : sw * 0.65;
-    } else { leftLeg.rotation.x *= 0.82; rightLeg.rotation.x *= 0.82; leftArm.rotation.x *= 0.82; rightArm.rotation.x *= 0.82; }
-
-    drawMinimapAndCompass();
-    let best = null, bd = Infinity;
-    interactables.forEach(it => { const d = Math.hypot(playerPos.x - it.pos.x, playerPos.z - it.pos.z); if (d < (it.radius || 2.8) && d < bd) { best = it; bd = d; } });
-    nearTarget = best;
-    const ab = document.getElementById('action-btn');
-    if (nearTarget) { ab.textContent = nearTarget.btn; ab.classList.add('visible'); } else ab.classList.remove('visible');
-  }
-
-  if (inChat) {
-    const npc = interactables.find(x => x.type === 'npc');
-    if (npc) {
-      const dx = npc.pos.x - playerPos.x, dz = npc.pos.z - playerPos.z;
-      playerGroup.rotation.y = Math.atan2(dx, dz);
-      if (npc.mesh) { let nd = Math.atan2(-dx, -dz) - npc.mesh.rotation.y; while (nd > Math.PI) nd -= Math.PI * 2; while (nd < -Math.PI) nd += Math.PI * 2; npc.mesh.rotation.y += nd * 0.15; }
-      const mx = (playerPos.x + npc.pos.x) * 0.5, mz = (playerPos.z + npc.pos.z) * 0.5, sa = Math.atan2(dz, dx) + 1.15;
-      camera.position.lerp(new THREE.Vector3(mx + Math.cos(sa) * 4.2, playerPos.y + 2.0, mz + Math.sin(sa) * 4.2), 0.08);
-      camera.lookAt(mx, playerPos.y + 1.45, mz);
-    }
-  } else {
-    camera.position.lerp(new THREE.Vector3(playerPos.x + Math.sin(camYaw) * camDist, playerPos.y + 2.8 + (camDist - 5) * 0.25, playerPos.z + Math.cos(camYaw) * camDist), 0.12);
-    camera.lookAt(playerPos.x, playerPos.y + 1.5, playerPos.z);
-  }
-
-  const v = new THREE.Vector3();
-  nameplates.forEach(np => {
-    if (inChat && !np.isMe) { np.el.style.display = 'none'; return; }
-    np.obj3d.getWorldPosition(v);
-    if (v.distanceTo(camera.position) > 26) { np.el.style.display = 'none'; return; }
-    v.y += np.yOffset; v.project(camera);
-    if (v.z > 1) { np.el.style.display = 'none'; return; }
-    np.el.style.display = 'flex';
-    np.el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
-    np.el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
-  });
-
-  renderer.render(scene, camera);
-}
-
-window.addEventListener('DOMContentLoaded', initCore3D);
+  jz.addEventListener('mousedown', e => { e.stopPropagation(); jM =
