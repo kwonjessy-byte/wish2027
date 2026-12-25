@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>2027 세계 10대 일출 소원 투어 v2 · WISH 2027</title>
+<title>2027 세계 10대 일출 소원 투어 v3 · WISH 2027</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&family=Noto+Serif+TC:wght@700;900&display=swap');
@@ -15,36 +15,37 @@
   }
   #stage { position: fixed; inset: 0; z-index: 1; }
   #nameplate-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
-  .soft-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 24; background: radial-gradient(circle at center, transparent 62%, rgba(6,8,16,0.42) 100%); }
+  .soft-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 24; background: radial-gradient(circle at center, transparent 64%, rgba(6,8,16,0.4) 100%); }
 
-  /* 1. 3D 지구본 위 타이틀 UI */
+  /* 1. 3D 지구본 타이틀 UI */
   #title-ui { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
   #title-ui.hidden { display: none; }
 
-  .t-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .t-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .t-brand {
     pointer-events: auto; background: rgba(12,16,30,0.82); backdrop-filter: blur(8px);
-    border: 2px solid #e0b35a; padding: 10px 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+    border: 2px solid #e0b35a; padding: 9px 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.55);
   }
-  .t-brand h1 { font-size: clamp(16px, 3vw, 24px); color: #ffe699; text-shadow: 2px 2px 0 #7a261a; letter-spacing: 1px; }
-  .t-brand p { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+  .t-brand h1 { font-size: clamp(15px, 2.8vw, 22px); color: #ffe699; text-shadow: 2px 2px 0 #7a261a; }
+  .t-brand p { font-size: 10.5px; color: #cbd5e1; margin-top: 3px; }
 
   .t-tools { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .t-nick {
-    font-family: 'Galmuri11', monospace; font-size: 12px; width: 104px; padding: 6px 8px;
+    font-family: 'Galmuri11', monospace; font-size: 12px; width: 92px; padding: 6px 8px;
     background: rgba(12,16,30,0.88); border: 1.5px solid #d4a359; color: #fff; outline: none; user-select: text;
   }
   .t-btn {
-    font-family: 'Galmuri11', monospace; font-size: 11.5px; padding: 7px 11px; cursor: pointer;
+    font-family: 'Galmuri11', monospace; font-size: 11px; padding: 7px 10px; cursor: pointer;
     background: rgba(20,26,46,0.9); border: 1.5px solid #d4a359; color: #ffe8b3; box-shadow: 0 3px 0 #070a14;
   }
   .t-btn.gold { background: #b8442a; border-color: #ffe082; color: #fff; }
   .t-btn.purple { background: #5b21b6; border-color: #d8b4fe; color: #fff; }
+  .t-btn.teal { background: #0f766e; border-color: #99f6e4; color: #fff; }
 
-  /* 좌측 2027 소원 모드 카드 & 우측 선택 도시 미리보기 카드 */
+  /* 좌측 소원 설정 & 우측 슬림 도시 미리보기 카드 */
   .t-mid { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex: 1; padding: 8px 0; }
   .wish-setup {
-    pointer-events: auto; width: min(295px, 100%); background: rgba(12,16,30,0.82); backdrop-filter: blur(8px);
+    pointer-events: auto; width: min(285px, 100%); background: rgba(12,16,30,0.82); backdrop-filter: blur(8px);
     border: 2px solid #c99a52; padding: 11px 12px; font-size: 11.5px; line-height: 1.55;
   }
   .ws-title { color: #ffe082; font-size: 12.5px; margin-bottom: 6px; }
@@ -60,12 +61,12 @@
   }
 
   .city-preview {
-    pointer-events: auto; width: min(310px, 100%); background: rgba(12,16,30,0.84); backdrop-filter: blur(8px);
-    border: 2px solid #ffe082; padding: 12px 14px; font-size: 11.5px; line-height: 1.6; box-shadow: 0 8px 28px rgba(0,0,0,0.6);
+    pointer-events: auto; width: min(295px, 100%); background: rgba(12,16,30,0.84); backdrop-filter: blur(8px);
+    border: 2px solid #ffe082; padding: 12px 14px; font-size: 11.5px; line-height: 1.55; box-shadow: 0 8px 28px rgba(0,0,0,0.6);
   }
-  .cp-head { font-size: 16.5px; color: #ffe699; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .cp-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,224,130,0.18); border: 1px solid #ffd166; color: #ffe082; white-space: nowrap; }
-  .cp-row { color: #e2e8f0; margin-top: 3px; font-size: 11px; }
+  .cp-head { font-size: 17px; color: #ffe699; margin-bottom: 4px; }
+  .cp-weather { font-size: 11.5px; color: #bae6fd; margin-bottom: 3px; }
+  .cp-song { font-size: 10.5px; color: #cbd5e1; }
   .cp-go {
     margin-top: 10px; width: 100%; font-family: 'Galmuri11', monospace; font-size: 13px; padding: 10px;
     background: linear-gradient(135deg,#c93b2b,#e0913d); border: 2px solid #fff3c4; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #52140c;
@@ -76,20 +77,20 @@
     .city-preview { width: 100%; padding: 9px 11px; }
   }
 
-  /* 하단 10개국 지구본 선택 독 */
+  /* 하단 10개국 선택 독 */
   .dock-wrap {
     pointer-events: auto; background: rgba(10,14,26,0.88); backdrop-filter: blur(8px);
     border: 2px solid #9c7a4c; padding: 7px 8px; display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x;
   }
   .dock-btn {
-    flex-shrink: 0; font-family: 'Galmuri11', monospace; font-size: 11px; padding: 7px 11px;
+    flex-shrink: 0; font-family: 'Galmuri11', monospace; font-size: 11px; padding: 7px 10px;
     background: #182038; border: 1.5px solid #594b3b; color: #e6d6bc; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
   .dock-btn.active { background: #b53d28; border-color: #ffe082; color: #fff; transform: translateY(-2px); }
   .dock-btn.done { border-color: #4ade80; }
   .dock-st { font-size: 9px; color: #fde68a; }
 
-  /* 2. 이름표 & 인게임 HUD */
+  /* 2. 이름표 & 초슬림 인게임 HUD (미니맵·나침반 바 완전 삭제!) */
   .nameplate { position: absolute; transform: translate(-50%,-100%); background: rgba(252,246,232,0.92); color: #2b1d17; border: 1.5px solid #a87948; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
   .nameplate.me-plate { border-color: #c94a34; background: rgba(255,248,224,0.96); }
   .np-badge { background: #3b6e52; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 999px; }
@@ -98,65 +99,55 @@
   #hud { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; }
   #hud.active { display: block; }
   .hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .retro-panel { background: rgba(16,20,34,0.82); backdrop-filter: blur(5px); border: 2px solid #d4a359; box-shadow: 0 4px 14px rgba(0,0,0,0.55); padding: 8px 11px; pointer-events: auto; }
-  .j-mini { font-size: 11px; line-height: 1.7; min-width: 170px; cursor: pointer; }
-  .jm-head { display: flex; justify-content: space-between; color: #ffe082; border-bottom: 1px dashed #6b5944; padding-bottom: 3px; margin-bottom: 4px; }
+  .retro-panel { background: rgba(16,20,34,0.78); backdrop-filter: blur(5px); border: 1.5px solid #d4a359; box-shadow: 0 4px 14px rgba(0,0,0,0.5); padding: 7px 10px; pointer-events: auto; }
+  .j-mini { font-size: 10.5px; line-height: 1.65; min-width: 148px; cursor: pointer; }
+  .jm-head { display: flex; justify-content: space-between; color: #ffe082; border-bottom: 1px dashed #6b5944; padding-bottom: 2px; margin-bottom: 3px; gap: 6px; }
   .jm-row { display: flex; justify-content: space-between; gap: 8px; }
   .jm-val { color: #fbbf24; } .jm-val.done { color: #86efac; }
 
-  .compass-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(16,20,34,0.86); border: 2px solid #e0b35a; padding: 7px 14px; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100% - 24px)); }
-  .c-circle { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #ffd166; background: rgba(255,209,102,0.16); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  #compass-arrow { font-size: 15px; color: #ffe066; display: inline-block; }
-  .c-txt { font-size: 11.5px; color: #fef0c7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .c-dist { font-size: 10px; color: #9be0c8; display: block; }
-  @media (max-width: 820px) { .compass-bar { top: auto; bottom: 14px; max-width: 220px; padding: 6px 9px; } }
-
-  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  #minimap { display: block; width: 110px; height: 110px; background: #0f1422; border: 1px solid #8a6d4b; }
-  .loc-box { text-align: right; padding: 6px 10px; }
-  .loc-main { font-size: 14px; color: #ffe699; } .loc-sub { font-size: 10px; color: #cbd5e1; }
-  .top-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
-  .mini-btn { font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 5px 8px; background: rgba(20,26,44,0.9); border: 1.5px solid #c99a52; color: #fae6c3; cursor: pointer; }
+  .top-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; max-width: 56%; }
+  .mini-btn { font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 6px 8px; background: rgba(20,26,44,0.88); border: 1.5px solid #c99a52; color: #fae6c3; cursor: pointer; }
   .mini-btn.on { background: #2c7a4b; border-color: #a7f3d0; color: #fff; }
-  @media (max-width: 640px) { #minimap { width: 84px; height: 84px; } }
+  .mini-btn.teal { background: #0f766e; border-color: #99f6e4; color: #fff; }
 
   /* 조작부 */
-  #joy-zone { position: absolute; left: 18px; bottom: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(20,24,40,0.44); border: 2px solid rgba(224,179,90,0.65); pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; }
-  #joy-knob { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,224,140,0.88); border: 2px solid #7d4727; pointer-events: none; }
-  .pc-hint { position: absolute; left: 140px; bottom: 28px; font-size: 10.5px; color: rgba(245,235,215,0.82); background: rgba(14,18,30,0.7); border: 1px solid rgba(201,154,82,0.4); padding: 6px 9px; line-height: 1.5; }
+  #joy-zone { position: absolute; left: 16px; bottom: 20px; width: 106px; height: 106px; border-radius: 50%; background: rgba(20,24,40,0.42); border: 2px solid rgba(224,179,90,0.65); pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #joy-knob { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,224,140,0.88); border: 2px solid #7d4727; pointer-events: none; }
+  .pc-hint { position: absolute; left: 134px; bottom: 24px; font-size: 10.5px; color: rgba(245,235,215,0.82); background: rgba(14,18,30,0.68); border: 1px solid rgba(201,154,82,0.4); padding: 6px 9px; line-height: 1.5; }
   @media (max-width: 820px) { .pc-hint { display: none; } }
 
-  .move-actions { position: absolute; right: 18px; bottom: 26px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+  .move-actions { position: absolute; right: 16px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
   .sub-move { display: flex; gap: 7px; pointer-events: auto; }
-  .pad-btn { font-family: 'Galmuri11', monospace; font-size: 12px; padding: 9px 13px; border-radius: 999px; background: rgba(22,28,46,0.85); border: 2px solid #d4a359; color: #ffe8b3; cursor: pointer; }
+  .pad-btn { font-family: 'Galmuri11', monospace; font-size: 12px; padding: 9px 13px; border-radius: 999px; background: rgba(22,28,46,0.84); border: 2px solid #d4a359; color: #ffe8b3; cursor: pointer; }
   .pad-btn.active { background: #c45824; border-color: #ffe382; color: #fff; }
-  #action-btn { pointer-events: auto; font-family: 'Galmuri11', monospace; font-size: 13.5px; padding: 12px 17px; background: linear-gradient(135deg,#c93b2b,#e08b36); border: 2px solid #ffe8a3; color: #fff; box-shadow: 0 5px 0 #4d140c; cursor: pointer; display: none; animation: bob 1.4s infinite; }
+  #action-btn { pointer-events: auto; font-family: 'Galmuri11', monospace; font-size: 13px; padding: 11px 16px; background: linear-gradient(135deg,#c93b2b,#e08b36); border: 2px solid #ffe8a3; color: #fff; box-shadow: 0 5px 0 #4d140c; cursor: pointer; display: none; animation: bob 1.4s infinite; }
   #action-btn.visible { display: block; }
   @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
 
   /* 토스트 & 플래시 & 점수팝업 */
-  .pop-toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px); z-index: 170; background: rgba(168,52,34,0.96); border: 2px solid #ffe299; color: #fff8e6; padding: 8px 16px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: all 0.25s; text-align: center; }
+  .pop-toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-10px); z-index: 170; background: rgba(168,52,34,0.96); border: 2px solid #ffe299; color: #fff8e6; padding: 8px 14px; font-size: 12px; opacity: 0; pointer-events: none; transition: all 0.25s; text-align: center; max-width: calc(100% - 24px); }
   .pop-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .score-pop { position: fixed; top: 38%; left: 50%; transform: translate(-50%,-50%); z-index: 160; font-size: 24px; font-weight: 900; color: #ffe066; text-shadow: 2px 2px 0 #7a261a; pointer-events: none; animation: sRise 1.25s ease forwards; }
   @keyframes sRise { 0%{opacity:0;transform:translate(-50%,-20%) scale(0.7);} 25%{opacity:1;transform:translate(-50%,-50%) scale(1.1);} 100%{opacity:0;transform:translate(-50%,-135%) scale(1);} }
   #flash-fx { position: fixed; inset: 0; background: #fff8e7; z-index: 155; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 
-  /* 3. 반투명 다국어 대화창 (모바일 하단 도킹 + 캐릭터 노출 + 단어 암기 카드!) */
-  #chat-window { position: fixed; top: 52px; right: 18px; width: min(470px, calc(100% - 24px)); max-height: calc(100vh - 82px); z-index: 75; background: rgba(14,18,32,0.56); backdrop-filter: blur(6px); border: 2px solid #e0b35a; display: none; flex-direction: column; pointer-events: auto; touch-action: pan-y; }
+  /* 3. 다국어 대화창 (모바일 하단 도킹 + 캐릭터 노출 + 단어 칩 + 🎤 발음 코칭) */
+  #chat-window { position: fixed; top: 52px; right: 18px; width: min(475px, calc(100% - 24px)); max-height: calc(100vh - 82px); z-index: 75; background: rgba(14,18,32,0.56); backdrop-filter: blur(6px); border: 2px solid #e0b35a; display: none; flex-direction: column; pointer-events: auto; touch-action: pan-y; }
   #chat-window.open { display: flex; }
-  .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px dashed rgba(224,179,90,0.45); background: rgba(20,26,46,0.82); gap: 6px; flex-wrap: wrap; }
-  .chat-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .chat-npc { font-size: 12.5px; color: #ffe082; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #tts-badge { font-size: 9.5px; padding: 2px 6px; border-radius: 999px; background: rgba(56,189,248,0.18); border: 1px solid #7dd3fc; color: #bae6fd; white-space: nowrap; }
-  #tts-badge.ai-on { background: rgba(168,85,247,0.28); border-color: #e9d5ff; color: #f5d0fe; }
-  .chat-btns { display: flex; gap: 4px; flex-shrink: 0; }
-  .c-sbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; background: rgba(34,42,68,0.92); border: 1px solid #c99a52; color: #fae6c3; cursor: pointer; }
-  .c-aibtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; background: #5b21b6; border: 1px solid #d8b4fe; color: #fff; cursor: pointer; }
+  .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px dashed rgba(224,179,90,0.45); background: rgba(20,26,46,0.84); gap: 5px; flex-wrap: wrap; }
+  .chat-npc { font-size: 12px; color: #ffe082; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52%; }
+  .chat-btns { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; }
+  .c-sbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 6px; background: rgba(34,42,68,0.92); border: 1px solid #c99a52; color: #fae6c3; cursor: pointer; }
+  .c-sbtn.ai-on { background: #5b21b6; border-color: #e9d5ff; color: #fff; }
+  .c-aibtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 6px; background: #5b21b6; border: 1px solid #d8b4fe; color: #fff; cursor: pointer; }
   .c-aibtn.active { background: #7e22ce; border-color: #fde047; }
-  .c-xbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 8px; background: #b53d28; border: 1px solid #ffe082; color: #fff; cursor: pointer; }
+  .c-xbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; background: #b53d28; border: 1px solid #ffe082; color: #fff; cursor: pointer; }
 
-  #chat-log { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; max-height: 46vh; touch-action: pan-y; }
-  .b-wrap { display: flex; flex-direction: column; max-width: 95%; }
+  #coach-bar { display: none; padding: 7px 10px; background: rgba(15,118,110,0.92); border-bottom: 1px solid #99f6e4; color: #f0fdfa; font-size: 11px; line-height: 1.45; }
+  #coach-bar.show { display: block; }
+
+  #chat-log { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; max-height: 44vh; touch-action: pan-y; }
+  .b-wrap { display: flex; flex-direction: column; max-width: 96%; }
   .b-wrap.npc { align-self: flex-start; } .b-wrap.me { align-self: flex-end; }
   .b-who { font-size: 10px; color: #cbd5e1; margin-bottom: 2px; padding: 0 4px; }
   .b-wrap.me .b-who { text-align: right; color: #fde68a; }
@@ -164,37 +155,39 @@
   .b-wrap.npc .bubble { background: rgba(22,28,48,0.82); border-top-left-radius: 2px; }
   .b-wrap.me .bubble { background: rgba(138,48,34,0.82); border-color: #f0b86e; border-top-right-radius: 2px; }
   .b-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
-  .b-nat { font-size: 15.5px; font-weight: 900; color: #ffffff; line-height: 1.42; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
-  .b-tools { display: flex; gap: 3px; flex-shrink: 0; }
+  .b-nat { font-size: 15px; font-weight: 900; color: #ffffff; line-height: 1.42; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
   .b-play { background: rgba(255,224,153,0.18); border: 1px solid rgba(255,224,153,0.5); color: #ffe399; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; cursor: pointer; }
-  .b-sub { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,232,180,0.24); display: flex; flex-direction: column; gap: 4px; }
-  .b-read { font-size: 11px; color: #ffd166; line-height: 1.4; }
-  .b-ko { font-size: 12px; font-weight: 700; color: #bfe8f7; line-height: 1.42; }
+  .b-sub { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,232,180,0.24); display: flex; flex-direction: column; gap: 3px; }
+  .b-read { font-size: 10.5px; color: #ffd166; line-height: 1.4; }
+  .b-ko { font-size: 11.5px; font-weight: 700; color: #bfe8f7; line-height: 1.4; }
   .lbl-tag { display: inline-block; font-size: 9px; padding: 1px 4px; border-radius: 3px; margin-right: 4px; font-weight: 700; }
   .lbl-read { background: rgba(255,209,102,0.18); border: 1px solid rgba(255,209,102,0.45); color: #ffd166; }
   .lbl-ko { background: rgba(191,232,247,0.16); border: 1px solid rgba(191,232,247,0.42); color: #bfe8f7; }
   .hide-ko .b-sub { display: none; }
 
-  /* 🃏 단어·숙어 뒤집기 암기 카드 칩 + AI 새 문장 만들기 */
-  .vocab-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(255,224,130,0.28); }
+  /* 🃏 단어 칩 + 🎤 발음 코칭 버튼 */
+  .vocab-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(255,224,130,0.28); align-items: center; }
+  .v-chip-grp { display: inline-flex; align-items: stretch; }
   .v-chip {
-    font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 4px 8px; border-radius: 999px;
-    background: rgba(15,23,42,0.85); border: 1px solid #d4a359; color: #fef0c7; cursor: pointer;
-    transition: transform 0.16s, background 0.16s, border-color 0.16s; text-align: left; line-height: 1.35;
+    font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; border-radius: 999px 0 0 999px;
+    background: rgba(15,23,42,0.88); border: 1px solid #d4a359; color: #fef0c7; cursor: pointer; text-align: left;
   }
-  .v-chip:hover { border-color: #ffe066; transform: translateY(-1px); }
   .v-chip .vc-back { display: none; color: #a7f3d0; }
   .v-chip .vc-back b { color: #fde047; }
-  .v-chip.flipped { background: rgba(20,83,45,0.88); border-color: #86efac; border-radius: 8px; }
+  .v-chip.flipped { background: rgba(20,83,45,0.9); border-color: #86efac; border-radius: 7px 0 0 7px; }
   .v-chip.flipped .vc-front { display: none; }
   .v-chip.flipped .vc-back { display: inline; }
-  .v-chip.ai-gen { background: rgba(91,33,182,0.75); border-color: #d8b4fe; color: #f5d0fe; }
-  .v-chip.ai-gen:hover { background: rgba(126,34,206,0.92); border-color: #fde047; }
+  .v-mic {
+    font-family: 'Galmuri11', monospace; font-size: 10px; padding: 3px 6px; border-radius: 0 999px 999px 0;
+    background: rgba(15,118,110,0.88); border: 1px solid #5eead4; border-left: none; color: #fff; cursor: pointer;
+  }
+  .v-mic.rec { background: #dc2626; border-color: #fecaca; }
+  .v-chip.ai-gen { border-radius: 999px; background: rgba(91,33,182,0.78); border-color: #d8b4fe; color: #f5d0fe; }
 
-  #chat-choices { padding: 9px 10px 11px; border-top: 1px dashed rgba(224,179,90,0.4); background: rgba(10,14,26,0.58); display: flex; flex-direction: column; gap: 6px; }
-  .reply-btn { text-align: left; font-family: 'Galmuri11', monospace; padding: 8px 10px; background: rgba(28,36,60,0.84); border: 1.5px solid #8a6d4b; color: #fff; cursor: pointer; }
+  #chat-choices { padding: 8px 10px 10px; border-top: 1px dashed rgba(224,179,90,0.4); background: rgba(10,14,26,0.58); display: flex; flex-direction: column; gap: 6px; }
+  .reply-btn { text-align: left; font-family: 'Galmuri11', monospace; padding: 8px 10px; background: rgba(28,36,60,0.86); border: 1.5px solid #8a6d4b; color: #fff; cursor: pointer; }
   .reply-btn:hover { background: rgba(168,54,36,0.86); border-color: #ffe082; }
-  .r-nat { font-size: 13.5px; font-weight: 900; color: #fff; display: block; line-height: 1.38; }
+  .r-nat { font-size: 13px; font-weight: 900; color: #fff; display: block; line-height: 1.38; }
   .r-rd { font-size: 10px; color: #ffd166; display: block; margin-top: 2px; }
   .r-ko { font-size: 11px; font-weight: 700; color: #bfe8f7; display: block; margin-top: 2px; }
 
@@ -207,23 +200,44 @@
   .ai-chip { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 8px; background: rgba(126,34,206,0.38); border: 1px solid #c084fc; color: #f3e8ff; border-radius: 999px; cursor: pointer; }
 
   @media (max-width: 760px) {
-    #chat-window { top: auto !important; bottom: 8px !important; left: 8px !important; right: 8px !important; width: calc(100% - 16px) !important; max-height: 46vh !important; background: rgba(12,16,30,0.48) !important; }
+    #chat-window { top: auto !important; bottom: 8px !important; left: 8px !important; right: 8px !important; width: calc(100% - 16px) !important; max-height: 46vh !important; background: rgba(12,16,30,0.5) !important; }
     #chat-log { max-height: 22vh !important; padding: 7px !important; }
-    .b-nat { font-size: 14px !important; }
-    .v-chip { font-size: 9.5px; padding: 3px 6px; }
+    .b-nat { font-size: 13.5px !important; }
   }
 
-  /* 4. 모달들 */
-  .modal-bg { position: fixed; inset: 0; z-index: 140; background: rgba(7,10,20,0.82); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 16px; touch-action: pan-y; }
+  /* 4. 모달들 (소원 / 타임캡슐 / 단어장+퀴즈 / 엽서 / AI키) */
+  .modal-bg { position: fixed; inset: 0; z-index: 140; background: rgba(7,10,20,0.84); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 14px; touch-action: pan-y; }
   .modal-bg.open { display: flex; }
-  .v-modal { width: min(600px, 100%); max-height: 90vh; overflow-y: auto; background: #141a2e; border: 3px solid #e0b35a; outline: 2px solid #4d3b27; outline-offset: 4px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.75); }
-  .vm-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #6b5944; padding-bottom: 10px; margin-bottom: 12px; }
-  .vm-head h2 { font-size: 18px; color: #ffe699; }
-  .m-btn { font-family: 'Galmuri11', monospace; font-size: 12.5px; padding: 10px 16px; border: 2px solid #ffe082; background: #b8442a; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #4d150c; }
+  .v-modal { width: min(620px, 100%); max-height: 90vh; overflow-y: auto; background: #141a2e; border: 3px solid #e0b35a; outline: 2px solid #4d3b27; outline-offset: 4px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.75); }
+  .vm-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #6b5944; padding-bottom: 9px; margin-bottom: 12px; gap: 8px; }
+  .vm-head h2 { font-size: 17px; color: #ffe699; }
+  .m-btn { font-family: 'Galmuri11', monospace; font-size: 12px; padding: 9px 14px; border: 2px solid #ffe082; background: #b8442a; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #4d150c; }
   .m-btn.green { background: #2c7a4b; border-color: #a7f3d0; box-shadow: 0 4px 0 #133b23; }
+  .m-btn.purple { background: #6b21a8; border-color: #e9d5ff; box-shadow: 0 4px 0 #2e1065; }
   .m-btn.alt { background: #242e4d; border-color: #9c7a4c; box-shadow: 0 4px 0 #0d1224; }
   .wish-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
-  .wish-item { background: rgba(255,224,130,0.08); border: 1px solid #8a6d4b; padding: 9px 11px; font-size: 12px; line-height: 1.5; }
+  .wish-item { background: rgba(255,224,130,0.08); border: 1px solid #8a6d4b; padding: 9px 11px; font-size: 12px; line-height: 1.55; }
+
+  /* 📖 단어장 & 퀴즈 스타일 */
+  .vt-wrap { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; touch-action: pan-x; }
+  .vt-btn { flex-shrink: 0; font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 5px 9px; background: #1e2640; border: 1px solid #6b5944; color: #e2e8f0; cursor: pointer; }
+  .vt-btn.active { background: #b8442a; border-color: #ffe082; color: #fff; }
+  .vocab-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid #594b3b; padding: 8px 10px; }
+  .vocab-row.mastered { opacity: 0.62; border-color: #4ade80; }
+  .vr-w { font-size: 14px; font-weight: 900; color: #fff; }
+  .vr-r { font-size: 10.5px; color: #ffd166; margin-top: 2px; }
+  .vr-k { font-size: 11.5px; color: #bfe8f7; margin-top: 2px; }
+  .vr-acts { display: flex; gap: 4px; flex-shrink: 0; }
+  .quiz-card { background: rgba(91,33,182,0.22); border: 2px solid #c084fc; padding: 12px; margin-bottom: 12px; }
+  .qc-title { font-size: 12.5px; color: #fde047; margin-bottom: 6px; }
+  .qc-body { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.5; white-space: pre-line; margin-bottom: 5px; }
+  .qc-sub { font-size: 11px; color: #cbd5e1; margin-bottom: 9px; }
+  .qc-opts { display: flex; flex-direction: column; gap: 5px; }
+  .qc-exp { margin-top: 8px; font-size: 11.5px; font-weight: 700; line-height: 1.45; }
+
+  /* 📸 3D 엽서 스타일 */
+  #pc-img { width: 100%; border: 2px solid #ffe082; display: block; margin-bottom: 10px; border-radius: 4px; }
+  #pc-caption { background: rgba(255,224,130,0.08); border: 1px solid #8a6d4b; padding: 10px; line-height: 1.55; margin-bottom: 12px; text-align: left; }
 </style>
 </head>
 <body>
@@ -238,14 +252,15 @@
 <section id="title-ui">
   <div class="t-top">
     <div class="t-brand">
-      <h1>🌅 2027 세계 10대 일출 소원 투어 v2</h1>
-      <p>지구본을 돌려 10개국 고유 지형·캐롤·성우 TTS·B1~B2 실전 회화로 2027 소원을 빌어보세요!</p>
+      <h1>🌅 2027 세계 10대 일출 소원 투어 v3</h1>
+      <p>10개국 30명 현지인 고급 회화 · 날씨/야경 3D 탐험 · 국가별 단어장 & AI 발음 코칭!</p>
     </div>
     <div class="t-tools">
       <input id="nick-input" class="t-nick" type="text" maxlength="10" value="제씨" onchange="saveProfile()" />
       <span class="t-btn" id="title-score">⭐ 0점</span>
+      <button class="t-btn teal" id="title-vocab-btn" onclick="openVocabModal()">📖 단어장 (0)</button>
       <button class="t-btn purple" id="title-ai-btn" onclick="openAiModal()">🤖 AI키</button>
-      <button class="t-btn gold" onclick="openCapsuleModal()">📜 2027 소원 타임캡슐</button>
+      <button class="t-btn gold" onclick="openCapsuleModal()">📜 타임캡슐</button>
     </div>
   </div>
 
@@ -253,18 +268,18 @@
     <div class="wish-setup">
       <div class="ws-title">✨ 나의 2027년 소원 설정</div>
       <div class="ws-modes">
-        <button class="ws-mbtn active" id="mode-one" onclick="setWishMode('one')">🌟 하나의 소원으로 순례</button>
-        <button class="ws-mbtn" id="mode-many" onclick="setWishMode('many')">✨ 나라마다 다른 소원</button>
+        <button class="ws-mbtn active" id="mode-one" onclick="setWishMode('one')">🌟 하나의 소원</button>
+        <button class="ws-mbtn" id="mode-many" onclick="setWishMode('many')">✨ 나라별 소원</button>
       </div>
       <input id="global-wish-input" class="ws-input" type="text" maxlength="40" value="2027년엔 건강하고 행복한 여행이 가득하길!" onchange="saveProfile()" />
-      <div style="font-size:10px;color:#94a3b8;margin-top:6px;">💡 가운데 3D 지구본을 드래그해서 직접 돌려보세요!</div>
+      <div style="font-size:10px;color:#94a3b8;margin-top:6px;">💡 3D 지구본을 드래그해서 돌려보세요!</div>
     </div>
 
+    <!-- 슬림해진 도시 미리보기 카드 -->
     <div class="city-preview" id="city-preview">
-      <div class="cp-head"><span id="cp-name">🇰🇷 정동진 (한국)</span><span class="cp-tag" id="cp-lang">한국어 · B1~B2</span></div>
-      <div class="cp-row" id="cp-outfit">👗 의상: 까만 롱패딩 + 빨간 목도리</div>
-      <div class="cp-row" id="cp-ceremony">🕯️ 세레모니: 동해 바다 향해 소원 외치기</div>
-      <div class="cp-row" id="cp-song">🎵 자동 배경음악: 전통 아리랑 오르골</div>
+      <div class="cp-head" id="cp-name">🇰🇷 정동진 (한국)</div>
+      <div class="cp-weather" id="cp-weather">🌅 여명 · 맑은 바닷바람</div>
+      <div class="cp-song" id="cp-song">🎵 전통 아리랑 오르골 · 🗣️ 현지인 0/3</div>
       <button class="cp-go" id="cp-go-btn" onclick="launchSelectedCity()">✈️ 이 명소로 출발하기!</button>
     </div>
   </div>
@@ -272,33 +287,23 @@
   <div class="dock-wrap" id="country-dock"></div>
 </section>
 
-<!-- 2. 인게임 HUD -->
+<!-- 2. 초슬림 인게임 HUD (미니맵 & 나침반 바 제거!) -->
 <div id="hud">
   <div class="hud-top">
     <div class="retro-panel j-mini" onclick="openCapsuleModal()">
-      <div class="jm-head"><span id="hud-city-name">🇰🇷 정동진</span><span>[타임캡슐]</span></div>
-      <div class="jm-row"><span>🗣️ 고급 회화</span><span class="jm-val" id="hud-lang-done">0 / 1</span></div>
-      <div class="jm-row"><span>🎯 고유 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span></div>
-      <div class="jm-row"><span>🕯️ 2027 소원</span><span class="jm-val" id="hud-wish-done">미완료</span></div>
-      <div class="jm-row" style="border-top:1px dashed #6b5944;margin-top:4px;padding-top:3px;color:#ffe082;"><span>⭐ 총점</span><span id="hud-score">0점</span></div>
+      <div class="jm-head"><span id="hud-city-name">🇰🇷 정동진</span><span>[캡슐]</span></div>
+      <div class="jm-row"><span>🗣️ 현지인</span><span class="jm-val" id="hud-lang-done">0 / 3명</span></div>
+      <div class="jm-row"><span>🎯 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span></div>
+      <div class="jm-row"><span>🕯️ 소원</span><span class="jm-val" id="hud-wish-done">미완료</span></div>
+      <div class="jm-row" style="border-top:1px dashed #6b5944;margin-top:3px;padding-top:2px;color:#ffe082;"><span>⭐ 점수</span><span id="hud-score">0점</span></div>
     </div>
 
-    <div class="compass-bar">
-      <div class="c-circle"><span id="compass-arrow">▲</span></div>
-      <div class="c-txt">
-        <span id="goal-hint">현지인을 만나 노래 이야기와 고급 회화를 나눠보세요!</span>
-        <span class="c-dist" id="goal-dist">화살표 방향을 따라가 보세요!</span>
-      </div>
-    </div>
-
-    <div class="hud-right">
-      <div class="retro-panel" style="padding:5px;"><canvas id="minimap" width="120" height="120"></canvas></div>
-      <div class="retro-panel loc-box"><div class="loc-main" id="loc-main">정동진</div><div class="loc-sub" id="loc-sub">일출 전망대</div></div>
-      <div class="top-btns">
-        <button class="mini-btn" id="music-btn" onclick="toggleCityMusic()">🎵 캐롤/음악</button>
-        <button class="mini-btn" onclick="openAiModal()">🤖 AI키</button>
-        <button class="mini-btn" onclick="returnToGlobe()">🌍 지구본</button>
-      </div>
+    <div class="top-btns">
+      <button class="mini-btn" id="music-btn" onclick="toggleCityMusic()">🎵 음악</button>
+      <button class="mini-btn teal" onclick="captureWorldPostcard()">📸 엽서</button>
+      <button class="mini-btn teal" onclick="openVocabModal()">📖 단어장</button>
+      <button class="mini-btn" onclick="openAiModal()">🤖 AI키</button>
+      <button class="mini-btn" onclick="returnToGlobe()">🌍 지구본</button>
     </div>
   </div>
 
@@ -317,23 +322,22 @@
 <!-- 3. 다국어 고급 회화 대화창 -->
 <div id="chat-window">
   <div class="chat-head">
-    <div class="chat-title-wrap">
-      <div class="chat-npc" id="chat-title">현지인</div>
-      <span id="tts-badge">🔊 원어민 음성</span>
-    </div>
+    <div class="chat-npc" id="chat-title">현지인</div>
     <div class="chat-btns">
+      <button class="c-sbtn" id="tts-mode-btn" onclick="toggleTtsMode()">🎙️ AI성우</button>
       <button class="c-sbtn" id="speed-btn" onclick="toggleSpeed()">🎵 보통</button>
       <button class="c-aibtn" id="ai-toggle" onclick="toggleAiMode()">🤖 AI</button>
       <button class="c-sbtn" id="ko-toggle" onclick="toggleKo()">자막 ON</button>
-      <button class="c-xbtn" onclick="closeChat()">✕ 나가기</button>
+      <button class="c-xbtn" onclick="closeChat()">✕</button>
     </div>
   </div>
+  <div id="coach-bar"></div>
   <div id="chat-log"></div>
   <div id="chat-choices"></div>
   <div id="ai-bar">
     <div id="ai-chips"></div>
     <div class="ai-row">
-      <input id="ai-input" type="text" placeholder="현지인에게 자유롭게 물어보세요! (불꽃놀이/눈/맑음 요청 가능)" onkeydown="if(event.key==='Enter') sendAiChat()" />
+      <input id="ai-input" type="text" placeholder="자유롭게 물어보세요! (불꽃놀이/눈/비/안개 요청 가능)" onkeydown="if(event.key==='Enter') sendAiChat()" />
       <button class="ai-send" onclick="sendAiChat()">전송</button>
     </div>
   </div>
@@ -346,46 +350,74 @@
     <p id="wm-desc" style="font-size:12.5px;color:#e2e8f0;line-height:1.65;margin-bottom:12px;"></p>
     <input id="wm-input" class="ws-input" style="font-size:13px;padding:10px;margin-bottom:14px;" type="text" maxlength="50" />
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-      <button class="m-btn" id="wm-submit" onclick="confirmWishCeremony()">✨ 소원 빌고 세레모니 시작! (+150점)</button>
-      <button class="m-btn alt" onclick="closeWishModal()">잠시 더 둘러보기</button>
+      <button class="m-btn" onclick="confirmWishCeremony()">✨ 소원 빌고 세레모니 시작! (+150점)</button>
+      <button class="m-btn alt" onclick="closeWishModal()">더 둘러보기</button>
     </div>
   </div>
 </div>
 
-<!-- 5. 2027 소원 타임캡슐 모달 -->
+<!-- 5. 2027 타임캡슐 모달 -->
 <div class="modal-bg" id="capsule-modal" onclick="if(event.target===this) closeCapsuleModal()">
   <div class="v-modal">
-    <div class="vm-head"><h2>📜 2027 세계 일출 소원 타임캡슐</h2><button class="c-xbtn" onclick="closeCapsuleModal()">✕ 닫기</button></div>
-    <div id="cap-summary" style="text-align:center;padding:10px;background:rgba(255,224,130,0.08);border:1.5px solid #d4a359;margin-bottom:12px;font-size:13px;"></div>
+    <div class="vm-head"><h2>📜 2027 세계 일출 소원 타임캡슐</h2><button class="c-xbtn" onclick="closeCapsuleModal()">✕</button></div>
+    <div id="cap-summary" style="text-align:center;padding:10px;background:rgba(255,224,130,0.08);border:1.5px solid #d4a359;margin-bottom:12px;font-size:12.5px;"></div>
     <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
-      <button class="m-btn green" onclick="copyWishReport()">📋 카톡 공유용 2027 소원 성적표 복사</button>
+      <button class="m-btn green" onclick="copyWishReport()">📋 카톡 공유용 성적표 복사</button>
     </div>
     <div class="wish-list" id="cap-list"></div>
   </div>
 </div>
 
-<!-- 6. 무료 Gemini AI + 성우 TTS 키 모달 -->
+<!-- 6. 📖 국가별 단어장 + 🧠 AI 1분 맞춤 퀴즈 모달 -->
+<div class="modal-bg" id="vocab-modal" onclick="if(event.target===this) closeVocabModal()">
+  <div class="v-modal">
+    <div class="vm-head"><h2>📖 국가별 나만의 단어장 & 1분 퀴즈</h2><button class="c-xbtn" onclick="closeVocabModal()">✕</button></div>
+    <div class="vt-wrap" id="vocab-tabs"></div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px;">
+      <button class="m-btn purple" onclick="startVocabQuiz()">🧠 1분 맞춤 복습 퀴즈 풀기</button>
+      <button class="m-btn alt" id="vocab-filter-btn" onclick="toggleVocabFilter()">📚 전체 단어</button>
+    </div>
+    <div id="vocab-quiz-area"></div>
+    <div class="wish-list" id="vocab-list"></div>
+  </div>
+</div>
+
+<!-- 7. 📸 3D AI 여행 엽서 모달 -->
+<div class="modal-bg" id="postcard-modal" onclick="if(event.target===this) closePostcardModal()">
+  <div class="v-modal" style="text-align:center;">
+    <div class="vm-head"><h2 id="pc-title">📸 2027 여행 엽서</h2><button class="c-xbtn" onclick="closePostcardModal()">✕</button></div>
+    <img id="pc-img" alt="3D 여행 사진" />
+    <div id="pc-caption"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="m-btn green" onclick="downloadPostcard()">💾 엽서 사진 저장</button>
+      <button class="m-btn alt" onclick="closePostcardModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. 🤖 무료 Gemini AI 키 모달 (BYOK 공개 배포 안전 구조) -->
 <div class="modal-bg" id="ai-modal" onclick="if(event.target===this) closeAiModal()">
   <div class="v-modal">
-    <div class="vm-head"><h2>🤖 무료 Gemini AI · 실제 성우 TTS 설정</h2><button class="c-xbtn" onclick="closeAiModal()">✕</button></div>
+    <div class="vm-head"><h2>🤖 무료 Gemini AI 개인 키 설정</h2><button class="c-xbtn" onclick="closeAiModal()">✕</button></div>
     <p style="font-size:12px;color:#e9d5ff;line-height:1.7;margin-bottom:10px;">
-      대만 게임에서 쓰시던 <b>무료 Gemini API 키</b>를 딱 1번만 넣으시면(같은 주소라면 자동 공유!):<br>
-      ① <b>실제 원어민 성우 TTS</b>(나라별 성우 + 자동 캐싱)<br>
-      ② <b>10개국 자유대화 + AI 새 문장 만들기 + 눈/불꽃놀이 제어</b>가 모두 열립니다! (브라우저에만 안전 보관)
+      키를 넣지 않아도 게임·30명 회화·단어장·퀴즈·사진 저장 모두 무료로 즐길 수 있어요!<br>
+      본인의 <b>무료 Gemini API 키</b>를 1번만 입력하시면(내 브라우저에만 안전 저장):<br>
+      ① <b>실제 성우 TTS(영구 캐싱)</b> ② <b>🎤 핵심 단어 발음 코칭</b> ③ <b>🧠 AI 수능형 지문 퀴즈</b> ④ <b>🔮 소원 시적 번역 & 📸 AI 여행 엽서</b>가 열립니다!
     </p>
     <input id="ai-key-input" class="ws-input" style="font-family:monospace;margin-bottom:12px;" type="password" placeholder="AIzaSy..." />
     <div style="display:flex;gap:8px;justify-content:center;">
-      <button class="m-btn" style="background:#6b21a8;border-color:#d8b4fe;" onclick="saveAiKey()">💾 API 키 저장</button>
+      <button class="m-btn purple" onclick="saveAiKey()">💾 API 키 저장</button>
       <button class="m-btn alt" onclick="clearAiKey()">🗑️ 키 삭제</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2"></script>
-<script src="core3d.js?v=2"></script>
-<script src="places_1.js?v=2"></script>
-<script src="places_2.js?v=2"></script>
-<script src="places_3.js?v=2"></script>
+<script src="dialogues.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="core3d.js?v=3"></script>
+<script src="places_1.js?v=3"></script>
+<script src="places_2.js?v=3"></script>
+<script src="places_3.js?v=3"></script>
 </body>
 </html>
