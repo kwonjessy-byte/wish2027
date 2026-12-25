@@ -1,9 +1,14 @@
 // =================================================
-// engine.js (v3)
-// - 동기 자동음악(화음/베이스/3배) + 체감 0초 TTS(프리페치 + IndexedDB 영구 캐싱 + 즉시모드)
-// - 3명 NPC 완료(0/3) + 국가별 단어장 + AI 수능형 1분 퀴즈(오프라인 퀴즈 포함)
-// - 🎤 핵심 단어 발음 코칭 + 🔮 10개국 시적 소원 번역 + 📸 3D AI 여행 엽서 + 자유대화
+// engine.js (v3.1)
+// - 동기 자동음악 + 체감 0초 TTS(프리페치 + IndexedDB 영구 캐싱 + 용량확인/비우기)
+// - 🐢 0.75x 느리게 다시 듣기 버튼 + 나라별 AI 자유대화 추천 칩
+// - 🛂 2027 세계 일출 여권 PNG 스탬프 카드 저장 (무료/오프라인)
+// - 3명 NPC 완료(0/3) + 단어장 + AI 수능형 퀴즈 + 발음 코칭 + 소원 번역 + 3D 엽서
 // =================================================
+
+function escHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
 
 // 1. 10개국 숫자 원어민 철자 변환기
 const EXACT_NUM_MAP = {
@@ -36,7 +41,21 @@ function localizeNumbersForSpeech(text, langCode) {
   return text.replace(/(\d{1,4})/g, (all, s) => smallNumToNative(parseInt(s, 10), langCode));
 }
 
-// 2. 🎵 동기 자동재생 음악 엔진 (화음 + 베이스 + 3배 볼륨 + 연속 루프)
+// 나라별 맞춤 AI 자유대화 추천 질문 칩
+const COUNTRY_AI_CHIPS = {
+  kr: ['떡국 유래 알려줘! 🍲', '붕어빵 팥 vs 슈크림?', '해돋이 명당 팁은?', '불꽃놀이 터뜨려줘! 🎆'],
+  us: ['브로드웨이 뮤지컬 추천!', '핫초코 맛있게 먹는 법', '볼드롭 몇 시에 해?', '눈 더 내리게 해줘! ❄️'],
+  pe: ['마추픽추 돌은 어떻게 깎았어?', '알파카 특징 알려줘! 🦙', '안데스 인사말 더 배울래', '안개 걷히게 해줘! 🌤️'],
+  tw: ['고산 우롱차 특징은? 🍵', '아리산 산림열차 이야기', '2027년 소원 덕담해줘', '안개 더 깔리게 해줘! 🌫️'],
+  ch: ['치즈 퐁듀 맛있게 젓는 법 🧀', '알펜글로우가 뭐야?', '2027년 새해 루틴 추천!', '함박눈 내려줘! ❄️'],
+  fr: ['에펠탑 언제 반짝여? ✨', '파리 카페 추천 메뉴 ☕', '몽마르트르 화가 이야기', '빗줄기 멎게 해줘! 🌤️'],
+  gr: ['하얀 벽·파란 돔 이유는?', '필록세니아가 무슨 뜻이야?', '에게해 수영 팁 알려줘! 🏊', '불꽃놀이 터뜨려줘! 🎆'],
+  tr: ['열기구 타기 좋은 시간은? 🎈', '악마의 눈 부적 의미는?', '터키 홍차 문화 알려줘', '불꽃놀이 터뜨려줘! 🎆'],
+  jp: ['오미쿠지 대길 확률은? 🎋', '신사 참배 예절 알려줘', '에마에 쓸 2027 목표 추천!', '여우비 그치게 해줘! 🌤️'],
+  id: ['천국의 문 사진 팁은?', '차낭 사리에 담긴 뜻은? 🪷', '발리 인사말 하나 더!', '열대 소나기 내려줘! 🌧️']
+};
+
+// 2. 동기 자동재생 음악 엔진
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let actx = null, masterGain = null, musicGain = null, musicOn = false, musicTimer = null, musicStep = 0;
 const MELODIES = {
@@ -109,10 +128,10 @@ function startCityMusic(spotId) {
 function stopCityMusic() { musicOn = false; clearTimeout(musicTimer); const b = document.getElementById('music-btn'); if (b) { b.classList.remove('on'); b.textContent = '🎵 음악 OFF'; } }
 function toggleCityMusic() { unlockAudio(); if (musicOn) stopCityMusic(); else if (currentSpot) startCityMusic(currentSpot.id); }
 
-// 3. 🎙️ 체감 0초 음성 엔진 (프리페치 + IndexedDB 영구 캐싱 + [🎙️성우/⚡즉시] 원터치 전환)
+// 3. 체감 0초 음성 엔진 (프리페치 + IndexedDB 영구 캐싱 + 캐시 정리 + 느리게 듣기)
 const SPEEDS = [{ m: 0.94, l: '🎵 보통' }, { m: 0.76, l: '🐢 느리게' }, { m: 1.1, l: '⚡ 빠르게' }];
 let speedIdx = 0, speechSeq = 0, speechTimer = null, cachedVoices = [];
-let currentAudioEl = null, geminiTtsBlockedUntil = 0, ttsMode = 'ai'; // 'ai' or 'fast'
+let currentAudioEl = null, geminiTtsBlockedUntil = 0, ttsMode = 'ai';
 const ttsCache = new Map(), ttsPending = new Map();
 let ttsDb = null;
 
@@ -134,6 +153,44 @@ function idbGet(key) {
 function idbPut(key, blob) {
   if (!ttsDb || !blob) return;
   try { ttsDb.transaction('clips', 'readwrite').objectStore('clips').put(blob, key); } catch (e) {}
+}
+
+function updateTtsCacheInfo() {
+  const el = document.getElementById('tts-cache-info');
+  if (!el) return;
+  if (!ttsDb) { el.textContent = '💾 음성 캐시: 이 브라우저에서 미지원'; return; }
+  try {
+    let count = 0, bytes = 0;
+    const req = ttsDb.transaction('clips', 'readonly').objectStore('clips').openCursor();
+    req.onsuccess = e => {
+      const cur = e.target.result;
+      if (cur) {
+        count++;
+        if (cur.value && typeof cur.value.size === 'number') bytes += cur.value.size;
+        cur.continue();
+      } else {
+        const mb = bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+        el.textContent = `💾 저장된 성우 음성 캐시: ${count}개 (약 ${mb})`;
+      }
+    };
+    req.onerror = () => { el.textContent = '💾 저장된 성우 음성 캐시: 확인 불가'; };
+  } catch (e) { el.textContent = '💾 저장된 성우 음성 캐시: 확인 불가'; }
+}
+
+function clearTtsCache() {
+  ttsCache.forEach(url => { try { URL.revokeObjectURL(url); } catch (e) {} });
+  ttsCache.clear();
+  ttsPending.clear();
+  if (!ttsDb) {
+    showToast('🧹 메모리 음성 캐시를 비웠어요!');
+    updateTtsCacheInfo();
+    return;
+  }
+  try {
+    const req = ttsDb.transaction('clips', 'readwrite').objectStore('clips').clear();
+    req.onsuccess = () => { playSfx('good'); showToast('🧹 저장된 AI 성우 음성 캐시를 모두 비웠어요!'); updateTtsCacheInfo(); };
+    req.onerror = () => { showToast('⚠️ 캐시 삭제 중 오류가 발생했어요.'); };
+  } catch (e) { showToast('⚠️ 캐시 삭제 중 오류가 발생했어요.'); }
 }
 
 function toggleSpeed() { speedIdx = (speedIdx + 1) % SPEEDS.length; playSfx('select'); document.getElementById('speed-btn').textContent = SPEEDS[speedIdx].l; showToast(`🔊 속도: ${SPEEDS[speedIdx].l}`); }
@@ -206,7 +263,6 @@ async function fetchGeminiTtsUrl(key, spokenText, langCode, voiceName) {
   try { return await p; } finally { ttsPending.delete(cacheKey); }
 }
 
-// ⚡ 백그라운드 프리페치 (대화 열자마자 다음 대사 미리 받아 체감 0초!)
 function prefetchLines(lines, langCode, voiceName) {
   const key = getApiKey();
   if (!key || ttsMode !== 'ai' || Date.now() < geminiTtsBlockedUntil) return;
@@ -223,37 +279,39 @@ function pickBestBrowserVoice(langCode) {
   return list.find(x => /Google|Natural|Premium|Enhanced|Neural|Siri/i.test(x.name)) || list[0] || null;
 }
 
-function speakWithBrowser(spokenText, langCode, seq, fin) {
+function speakWithBrowser(spokenText, langCode, seq, fin, rateOverride = null) {
   if (!('speechSynthesis' in window) || !spokenText) { speechTimer = setTimeout(fin, 800); return; }
-  const u = new SpeechSynthesisUtterance(spokenText); u.lang = langCode; u.rate = SPEEDS[speedIdx].m;
+  const rate = rateOverride || SPEEDS[speedIdx].m;
+  const u = new SpeechSynthesisUtterance(spokenText); u.lang = langCode; u.rate = rate;
   const v = pickBestBrowserVoice(langCode); if (v) u.voice = v;
   window._utt = u; u.onend = () => setTimeout(fin, 180); u.onerror = () => setTimeout(fin, 220);
-  speechTimer = setTimeout(fin, Math.max(3000, spokenText.length * 180 + 1600));
+  speechTimer = setTimeout(fin, Math.max(3000, (spokenText.length * 180) / Math.max(0.6, rate) + 1600));
   try { speechSynthesis.speak(u); } catch (e) { fin(); }
 }
 
-function speakLang(text, langCode, onDone = null, voiceOverride = null) {
+function speakLang(text, langCode, onDone = null, voiceOverride = null, rateOverride = null) {
   stopSpeech(); const seq = speechSeq; let done = false;
   const fin = () => { if (done || seq !== speechSeq) return; done = true; clearTimeout(speechTimer); duckMusic(false); if (onDone) onDone(); };
   if (!text) { speechTimer = setTimeout(fin, 350); return; }
 
   const spoken = localizeNumbersForSpeech(text, langCode);
   const voiceName = voiceOverride || (currentSpot ? currentSpot.voice : 'Aoede');
+  const rate = rateOverride || SPEEDS[speedIdx].m;
   const key = getApiKey();
   duckMusic(true);
 
   if (ttsMode === 'ai' && key && Date.now() >= geminiTtsBlockedUntil) {
     fetchGeminiTtsUrl(key, spoken, langCode, voiceName).then(blobUrl => {
       if (seq !== speechSeq) return;
-      if (!blobUrl) { speakWithBrowser(spoken, langCode, seq, fin); return; }
-      const audio = new Audio(blobUrl); audio.playbackRate = SPEEDS[speedIdx].m; currentAudioEl = audio;
+      if (!blobUrl) { speakWithBrowser(spoken, langCode, seq, fin, rate); return; }
+      const audio = new Audio(blobUrl); audio.playbackRate = rate; currentAudioEl = audio;
       audio.onended = () => setTimeout(fin, 180);
-      audio.onerror = () => speakWithBrowser(spoken, langCode, seq, fin);
-      speechTimer = setTimeout(fin, Math.max(4800, spoken.length * 210 + 2400));
-      audio.play().catch(() => speakWithBrowser(spoken, langCode, seq, fin));
-    }).catch(() => { if (seq === speechSeq) speakWithBrowser(spoken, langCode, seq, fin); });
+      audio.onerror = () => speakWithBrowser(spoken, langCode, seq, fin, rate);
+      speechTimer = setTimeout(fin, Math.max(4800, (spoken.length * 210) / Math.max(0.6, rate) + 2400));
+      audio.play().catch(() => speakWithBrowser(spoken, langCode, seq, fin, rate));
+    }).catch(() => { if (seq === speechSeq) speakWithBrowser(spoken, langCode, seq, fin, rate); });
   } else {
-    speakWithBrowser(spoken, langCode, seq, fin);
+    speakWithBrowser(spoken, langCode, seq, fin, rate);
   }
 }
 
@@ -334,7 +392,6 @@ function refreshTitleUI() {
     dock.appendChild(b);
   });
 
-  // 슬림화된 도시 미리보기 카드 (불필요한 의상·세레모니·B1~B2 태그 삭제!)
   const s = getSpot(selectedSpotId), p = State.spots[s.id];
   document.getElementById('cp-name').textContent = `${s.flag} ${s.name} (${s.country})`;
   document.getElementById('cp-weather').textContent = s.weatherTag;
@@ -356,9 +413,8 @@ function launchSelectedCity() {
   document.getElementById('hud').classList.add('active');
   if (typeof enterSpot3D === 'function') enterSpot3D(currentSpot);
   updateHud();
-  // 첫 번째 NPC 인사말 미리 불러오기 (체감 0초!)
   prefetchLines(currentSpot.npcs.map(n => n.greet), currentSpot.lang, currentSpot.voice);
-  showToast(`${currentSpot.flag} ${currentSpot.name} 도착! ${currentSpot.weatherTag}`);
+  showToast(`${currentSpot.flag} ${currentSpot.name} 도착! 왼쪽 위 HUD를 누르면 목표로 안내해요!`);
 }
 
 function returnToGlobe() {
@@ -384,7 +440,7 @@ function updateHud() {
   document.getElementById('hud-score').textContent = `${State.score.toLocaleString()}점`;
 }
 
-// 5. 💬 3명 NPC 고급 회화 + 뒤집기 단어 칩 + 🎤 핵심 단어 발음 코칭
+// 5. 3명 NPC 고급 회화 + 뒤집기 단어 칩 + 핵심 단어 발음 코칭 + 🐢 0.75x 느리게 듣기
 function toggleKo() { showKo = !showKo; document.getElementById('chat-window').classList.toggle('hide-ko', !showKo); document.getElementById('ko-toggle').textContent = showKo ? '자막 ON' : '자막 OFF'; }
 
 function openChatWithLocal(npcIdx = 0) {
@@ -404,7 +460,6 @@ function openChatWithLocal(npcIdx = 0) {
   document.getElementById('action-btn').classList.remove('visible');
   updateTtsModeBtn();
   if (typeof setMobileChatCam === 'function') setMobileChatCam(true, npcIdx);
-  // 이 NPC의 다음 대사 & 정답 음성 백그라운드 프리페치!
   prefetchLines([npc.mid, npc.opts[0]?.nat], currentSpot.lang, currentSpot.voice);
   runLocalNode('start');
 }
@@ -417,14 +472,13 @@ function closeChat() {
   updateHud();
 }
 
-// 🎤 핵심 단어 짧은 녹음 & Gemini 발음·억양 코칭!
 let micBusy = false;
 async function startWordMicCoaching(wordObj, langCode, btnEl) {
   if (micBusy) return;
   const key = getApiKey();
   if (!key) {
-    showToast('🤖 [AI키]에 무료 Gemini 키를 넣으면 AI 원어민 발음 코칭이 열려요! (지금은 발음만 들려드릴게요)');
-    speakLang(wordObj.w, langCode);
+    showToast('🤖 [AI키]에 무료 Gemini 키를 넣으면 AI 원어민 발음 코칭이 열려요! (지금은 느린 발음으로 들려드릴게요)');
+    speakLang(wordObj.w, langCode, null, null, 0.78);
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -456,9 +510,9 @@ async function startWordMicCoaching(wordObj, langCode, btnEl) {
       { text: `사용자가 ${langCode} 핵심 표현 "${wordObj.w}" (뜻: ${wordObj.k})을 따라 발음했습니다. 첨부된 음성을 듣고 발음 정확도와 억양을 평가해 JSON만 출력하세요:\n{"score":0~100정수,"tip":"따뜻하고 구체적인 한국어 발음·억양 코칭 1문장"}` },
       { inlineData: { mimeType: blob.type || 'audio/webm', data: b64 } }
     ]);
-    bar.innerHTML = `<b>🎤 "${wordObj.w}" 발음 점수: ${r.score}점!</b> ${r.tip}`;
-    playSfx(r.score >= 75 ? 'good' : 'select');
-    if (r.score >= 75) addScore(20, '발음 코칭 성공!');
+    bar.innerHTML = `<b>🎤 "${escHtml(wordObj.w)}" 발음 점수: ${Number(r.score) || 0}점!</b> ${escHtml(r.tip)}`;
+    playSfx((Number(r.score) || 0) >= 75 ? 'good' : 'select');
+    if ((Number(r.score) || 0) >= 75) addScore(20, '발음 코칭 성공!');
   } catch (e) {
     bar.textContent = `⚠️ 마이크 권한 또는 평가 오류: ${e.message || '권한을 허용해 주세요'}`;
   } finally {
@@ -472,7 +526,7 @@ function createVocabChipsBar(words, langCode, contextSentence) {
   (words || []).forEach(item => {
     const grp = document.createElement('span'); grp.className = 'v-chip-grp';
     const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'v-chip';
-    chip.innerHTML = `<span class="vc-front">🃏 ${item.w}</span><span class="vc-back"><b>${item.r}</b> · ${item.k}</span>`;
+    chip.innerHTML = `<span class="vc-front">🃏 ${escHtml(item.w)}</span><span class="vc-back"><b>${escHtml(item.r)}</b> · ${escHtml(item.k)}</span>`;
     chip.addEventListener('click', () => {
       const fl = chip.classList.toggle('flipped'); playSfx('select');
       if (fl) speakLang(item.w, langCode);
@@ -500,11 +554,16 @@ function addChatBubble(who, sender, nat, rd, ko, langCode, onDone = null, speak 
   if (speak) {
     const tools = document.createElement('div'); tools.className = 'b-tools';
     const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'b-play'; pb.textContent = '🔊';
-    pb.addEventListener('click', () => speakLang(nat, langCode)); tools.appendChild(pb); top.appendChild(tools);
+    pb.title = '보통 속도로 다시 듣기';
+    pb.addEventListener('click', () => speakLang(nat, langCode));
+    const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'b-play b-slow'; sb.textContent = '🐢';
+    sb.title = '0.75× 느리게 다시 듣기';
+    sb.addEventListener('click', () => speakLang(nat, langCode, null, null, 0.75));
+    tools.appendChild(pb); tools.appendChild(sb); top.appendChild(tools);
   }
   bub.appendChild(top);
   const sub = document.createElement('div'); sub.className = 'b-sub';
-  sub.innerHTML = `<div class="b-read"><span class="lbl-tag lbl-read">발음</span>${rd}</div><div class="b-ko"><span class="lbl-tag lbl-ko">뜻</span>${ko}</div>`;
+  sub.innerHTML = `<div class="b-read"><span class="lbl-tag lbl-read">발음</span>${escHtml(rd)}</div><div class="b-ko"><span class="lbl-tag lbl-ko">뜻</span>${escHtml(ko)}</div>`;
   bub.appendChild(sub);
   if (words && words.length) bub.appendChild(createVocabChipsBar(words, langCode, nat));
   wrap.appendChild(bub); log.appendChild(wrap); log.scrollTop = log.scrollHeight;
@@ -521,7 +580,7 @@ function showChoices(list, langCode) {
   }
   list.forEach(ch => {
     const b = document.createElement('button'); b.className = 'reply-btn';
-    b.innerHTML = `<span class="r-nat">${ch.nat}</span>${ch.rd ? `<span class="r-rd">발음: ${ch.rd}</span>` : ''}<span class="r-ko">뜻: ${ch.ko}</span>`;
+    b.innerHTML = `<span class="r-nat">${escHtml(ch.nat)}</span>${ch.rd ? `<span class="r-rd">발음: ${escHtml(ch.rd)}</span>` : ''}<span class="r-ko">뜻: ${escHtml(ch.ko)}</span>`;
     b.onclick = () => {
       playSfx(ch.wrong ? 'wrong' : 'select');
       box.innerHTML = `<div style="font-size:11px;color:#ffd166;">🔊 내 대답을 말하는 중...</div>`;
@@ -541,13 +600,16 @@ function markNpcTalked(spot, idx, pts) {
     p.talkedNpcs.push(idx);
     addScore(pts, `${spot.npcs[idx].name} 회화 완료 (${p.talkedNpcs.length}/3)`);
     playSfx(p.talkedNpcs.length >= 3 ? 'fanfare' : 'good');
-    if (p.talkedNpcs.length >= 3) showToast(`🎉 ${spot.name} 현지인 3명과 모두 대화 완료! (+보너스 50점)`), addScore(50, '3인 올클리어!');
+    if (p.talkedNpcs.length >= 3) {
+      showToast(`🎉 ${spot.name} 현지인 3명과 모두 대화 완료! (+보너스 50점)`);
+      addScore(50, '3인 올클리어!');
+    }
   }
 }
 
 function runLocalNode(node) {
   const s = currentSpot, n = s.npcs[currentNpcIdx];
-  document.getElementById('chat-choices').innerHTML = `<div style="font-size:11px;color:#cbd5e1;">🎙️ ${n.name}이(가) 말하는 중...</div>`;
+  document.getElementById('chat-choices').innerHTML = `<div style="font-size:11px;color:#cbd5e1;">🎙️ ${escHtml(n.name)}이(가) 말하는 중...</div>`;
   if (node === 'start') {
     addChatBubble('npc', n.name, n.greet, n.greetRd, n.greetKo, s.lang, () => {
       if (!inChat) return;
@@ -576,9 +638,14 @@ function runLocalNode(node) {
   }
 }
 
-// 6. 🤖 Gemini 공용 호출기 (텍스트 + 오디오 + 비전 멀티모달 지원!)
+// 6. Gemini 공용 호출기 (텍스트 + 오디오 + 비전 멀티모달 지원)
 function getApiKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } }
-function openAiModal() { playSfx('select'); document.getElementById('ai-key-input').value = getApiKey(); document.getElementById('ai-modal').classList.add('open'); }
+function openAiModal() {
+  playSfx('select');
+  document.getElementById('ai-key-input').value = getApiKey();
+  updateTtsCacheInfo();
+  document.getElementById('ai-modal').classList.add('open');
+}
 function closeAiModal() { playSfx('close'); document.getElementById('ai-modal').classList.remove('open'); }
 function saveAiKey() {
   const k = (document.getElementById('ai-key-input').value || '').trim(); if (!k) return;
@@ -630,7 +697,8 @@ function toggleAiMode() {
   document.getElementById('chat-choices').style.display = aiMode ? 'none' : 'flex';
   document.getElementById('ai-bar').classList.toggle('active', aiMode);
   if (aiMode) {
-    renderAiChips(['2027년 계획이 뭐예요?', '이 도시 숨은 명소 알려줘!', '불꽃놀이 터뜨려줘! 🎆', '비나 눈 오게 해줘! ❄️']);
+    const chips = (currentSpot && COUNTRY_AI_CHIPS[currentSpot.id]) || ['2027년 계획이 뭐예요?', '이 도시 숨은 명소 알려줘!', '불꽃놀이 터뜨려줘! 🎆', '비나 눈 오게 해줘! ❄️'];
+    renderAiChips(chips);
     document.getElementById('ai-input').focus();
   }
 }
@@ -651,7 +719,7 @@ async function sendAiChat(preset = null) {
   } catch (e) { showToast(`⚠️ ${e.message}`); } finally { aiBusy = false; }
 }
 
-// 7. 📖 메인 화면 「국가별 단어장」 + 🧠 AI 맞춤 1분 미니 퀴즈 / 수능형 짧은 지문!
+// 7. 국가별 단어장 + AI 맞춤 1분 미니 퀴즈 / 수능형 지문
 let vocabTabId = 'kr', vocabOnlyUnmastered = false;
 function openVocabModal(spotId = null) {
   playSfx('select');
@@ -687,13 +755,16 @@ function renderVocabModal() {
   items.forEach(item => {
     const row = document.createElement('div');
     row.className = 'vocab-row' + (item.mastered ? ' mastered' : '');
-    row.innerHTML = `<div class="vr-main"><div class="vr-w">${item.w}</div><div class="vr-r">${item.r}</div><div class="vr-k">${item.k}</div></div>`;
+    row.innerHTML = `<div class="vr-main"><div class="vr-w">${escHtml(item.w)}</div><div class="vr-r">${escHtml(item.r)}</div><div class="vr-k">${escHtml(item.k)}</div></div>`;
     const acts = document.createElement('div'); acts.className = 'vr-acts';
     const spBtn = document.createElement('button'); spBtn.className = 'c-sbtn'; spBtn.textContent = '🔊';
     spBtn.onclick = () => speakLang(item.w, spot.lang, null, spot.voice);
+    const slBtn = document.createElement('button'); slBtn.className = 'c-sbtn'; slBtn.textContent = '🐢';
+    slBtn.title = '0.75× 느리게 듣기';
+    slBtn.onclick = () => speakLang(item.w, spot.lang, null, spot.voice, 0.75);
     const ckBtn = document.createElement('button'); ckBtn.className = 'c-sbtn'; ckBtn.textContent = item.mastered ? '✔ 암기됨' : '⬜ 암기';
     ckBtn.onclick = () => { item.mastered = !item.mastered; playSfx('select'); saveState(); renderVocabModal(); };
-    acts.appendChild(spBtn); acts.appendChild(ckBtn); row.appendChild(acts); listEl.appendChild(row);
+    acts.appendChild(spBtn); acts.appendChild(slBtn); acts.appendChild(ckBtn); row.appendChild(acts); listEl.appendChild(row);
   });
 }
 
@@ -701,7 +772,6 @@ async function startVocabQuiz() {
   const spot = getSpot(vocabTabId), area = document.getElementById('vocab-quiz-area');
   let pool = (State.vocab[vocabTabId] || []).filter(x => !x.mastered);
   if (pool.length < 2) pool = State.vocab[vocabTabId] || [];
-  // 아직 단어가 적으면 해당 나라 NPC 3명의 핵심 단어에서 자동 보충!
   if (pool.length < 3) {
     const fallback = [];
     spot.npcs.forEach(n => [...(n.words||[]), ...(n.midWords||[]), ...(n.opts[0]?.words||[])].forEach(w => { if (!fallback.some(x => x.w === w.w)) fallback.push(w); }));
@@ -719,7 +789,6 @@ async function startVocabQuiz() {
       return;
     } catch (e) {}
   }
-  // 키 없는 일반 방문자용 무료 즉시 복습 퀴즈!
   const target = pool[Math.floor(Math.random() * pool.length)];
   const wrongs = pool.filter(x => x.w !== target.w).sort(() => Math.random() - 0.5).slice(0, 3);
   const opts = [target, ...wrongs].sort(() => Math.random() - 0.5);
@@ -728,24 +797,24 @@ async function startVocabQuiz() {
 }
 
 function renderQuizCard(area, title, body, sub, choices, ansIdx, explain, spot) {
-  area.innerHTML = `<div class="quiz-card"><div class="qc-title">${title}</div><div class="qc-body">${body}</div><div class="qc-sub">${sub}</div><div class="qc-opts"></div><div class="qc-exp"></div></div>`;
+  area.innerHTML = `<div class="quiz-card"><div class="qc-title">${escHtml(title)}</div><div class="qc-body">${escHtml(body)}</div><div class="qc-sub">${escHtml(sub)}</div><div class="qc-opts"></div><div class="qc-exp"></div></div>`;
   const optsBox = area.querySelector('.qc-opts'), expBox = area.querySelector('.qc-exp');
   choices.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'reply-btn'; b.textContent = `${i + 1}. ${c}`;
     b.onclick = () => {
-      if (i === ansIdx) { playSfx('good'); expBox.innerHTML = `✅ 정답! ${explain}`; expBox.style.color = '#86efac'; addScore(30, '단어장 퀴즈 정답!'); speakLang(c, spot.lang, null, spot.voice); }
-      else { playSfx('wrong'); expBox.innerHTML = `❌ 아깝네요! ${explain}`; expBox.style.color = '#fca5a5'; }
+      if (i === ansIdx) { playSfx('good'); expBox.textContent = `✅ 정답! ${explain}`; expBox.style.color = '#86efac'; addScore(30, '단어장 퀴즈 정답!'); speakLang(c, spot.lang, null, spot.voice); }
+      else { playSfx('wrong'); expBox.textContent = `❌ 아깝네요! ${explain}`; expBox.style.color = '#fca5a5'; }
     };
     optsBox.appendChild(b);
   });
 }
 
-// 8. 🔮 2027 소원 세레모니 (10개국 시적 번역 + 성우 낭독) & 타임캡슐
+// 8. 2027 소원 세레모니 & 타임캡슐 & 🛂 여권 PNG 스탬프 카드 저장
 function openWishModal() {
   if (!currentSpot) return;
   const s = currentSpot, p = State.spots[s.id];
   document.getElementById('wm-title').textContent = `${s.flag} ${s.name} · 2027년 소원 세레모니`;
-  document.getElementById('wm-desc').innerHTML = `2027년 소원을 적으면 ${getApiKey() ? `<b>AI가 품격 있는 ${s.langName} 시적 축복문으로 번역해 낭독</b>해 드려요!` : `화려한 불꽃놀이와 함께 타임캡슐에 봉인됩니다!`}`;
+  document.getElementById('wm-desc').innerHTML = `2027년 소원을 적으면 ${getApiKey() ? `<b>AI가 품격 있는 ${escHtml(s.langName)} 시적 축복문으로 번역해 낭독</b>해 드려요!` : `화려한 불꽃놀이와 함께 타임캡슐에 봉인됩니다!`}`;
   document.getElementById('wm-input').value = p.wishText || (State.wishMode === 'one' ? State.globalWish : '');
   document.getElementById('wish-modal').classList.add('open');
 }
@@ -782,10 +851,10 @@ async function confirmWishCeremony() {
 function openCapsuleModal() {
   playSfx('select');
   const cnt = WORLD_SPOTS.filter(s => State.spots[s.id].wished).length;
-  document.getElementById('cap-summary').innerHTML = `<b>${State.nick}</b>님의 2027 순례 · <b>${cnt}/10 소원</b> · 📖 단어 ${getTotalVocabCount()}개 · ⭐ ${State.score.toLocaleString()}점`;
+  document.getElementById('cap-summary').innerHTML = `<b>${escHtml(State.nick)}</b>님의 2027 순례 · <b>${cnt}/10 소원</b> · 📖 단어 ${getTotalVocabCount()}개 · ⭐ ${State.score.toLocaleString()}점`;
   document.getElementById('cap-list').innerHTML = WORLD_SPOTS.map(s => {
     const p = State.spots[s.id];
-    return `<div class="wish-item" style="border-color:${p.wished?'#4ade80':'#6b5944'};"><b>${s.flag} ${s.name} (${s.langName})</b> · 🗣️ ${p.talkedNpcs.length}/3 · ${p.wished ? '✨ 소원 완료' : '미완료'}<br><span style="color:#ffe082;">"${p.wishText || '아직 소원을 빌지 않았어요'}"</span>${p.wishNative ? `<br><span style="font-size:11px;color:#bfe8f7;">🔮 ${p.wishNative} (${p.wishRd})</span>` : ''}</div>`;
+    return `<div class="wish-item" style="border-color:${p.wished?'#4ade80':'#6b5944'};"><b>${s.flag} ${escHtml(s.name)} (${escHtml(s.langName)})</b> · 🗣️ ${p.talkedNpcs.length}/3 · ${p.wished ? '✨ 소원 완료' : '미완료'}<br><span style="color:#ffe082;">"${escHtml(p.wishText || '아직 소원을 빌지 않았어요')}"</span>${p.wishNative ? `<br><span style="font-size:11px;color:#bfe8f7;">🔮 ${escHtml(p.wishNative)} (${escHtml(p.wishRd)})</span>` : ''}</div>`;
   }).join('');
   document.getElementById('capsule-modal').classList.add('open');
 }
@@ -797,10 +866,123 @@ function copyWishReport() {
   else prompt('복사해서 공유해 보세요!', txt);
 }
 
-// 9. 📸 3D 사진 찍기 → AI Vision 현지어 여행 엽서!
+// 🛂 다운로드 가능한 「2027 세계 일출 여권」 PNG 스탬프 카드 (Canvas 100% 오프라인)
+function downloadPassportCard() {
+  const W = 1000, H = 1360;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  // 배경 그라데이션 & 이중 금박 테두리
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b1224'); bg.addColorStop(0.55, '#151e38'); bg.addColorStop(1, '#0e1428');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#e0b35a'; ctx.lineWidth = 10; ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.strokeStyle = 'rgba(224,179,90,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(46, 46, W - 92, H - 92);
+
+  // 은은한 별가루
+  for (let i = 0; i < 60; i++) {
+    const sx = 60 + ((i * 197) % (W - 120)), sy = 60 + ((i * 131) % 340);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,224,130,0.55)' : 'rgba(255,255,255,0.28)';
+    ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 3 : 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 헤더
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a'; ctx.font = 'bold 24px sans-serif';
+  ctx.fillText('WORLD SUNRISE PASSPORT', W / 2, 118);
+  ctx.fillStyle = '#ffe082'; ctx.font = 'bold 52px sans-serif';
+  ctx.fillText('🌅 2027 세계 일출 여권', W / 2, 182);
+
+  // 여행자 정보 카드
+  const wishCnt = WORLD_SPOTS.filter(s => State.spots[s.id].wished).length;
+  ctx.fillStyle = 'rgba(255,224,130,0.08)';
+  ctx.strokeStyle = 'rgba(224,179,90,0.55)'; ctx.lineWidth = 2;
+  ctx.fillRect(86, 224, W - 172, 134); ctx.strokeRect(86, 224, W - 172, 134);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif';
+  ctx.fillText(`여행자: ${State.nick}`, W / 2, 276);
+  ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 24px sans-serif';
+  ctx.fillText(`✨ 소원 ${wishCnt}/10   ·   📖 단어 ${getTotalVocabCount()}개   ·   ⭐ ${State.score.toLocaleString()}점`, W / 2, 326);
+
+  // 대표 소원 박스 (줄바꿈 지원)
+  ctx.fillStyle = 'rgba(184,68,42,0.16)';
+  ctx.strokeStyle = 'rgba(255,224,130,0.45)';
+  ctx.fillRect(86, 384, W - 172, 108); ctx.strokeRect(86, 384, W - 172, 108);
+  ctx.fillStyle = '#fde68a'; ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('나의 2027년 대표 소원', W / 2, 418);
+  const wText = `"${State.globalWish}"`;
+  ctx.fillStyle = '#fff8e7'; ctx.font = 'bold 24px sans-serif';
+  const maxW = W - 220;
+  if (ctx.measureText(wText).width <= maxW) {
+    ctx.fillText(wText, W / 2, 462);
+  } else {
+    const mid = Math.ceil(wText.length / 2);
+    ctx.fillText(wText.slice(0, mid), W / 2, 450);
+    ctx.fillText(wText.slice(mid), W / 2, 478);
+  }
+
+  // 10개국 스탬프 (2열 × 5행)
+  const stampColors = ['#f97316','#60a5fa','#22c55e','#f43f5e','#38bdf8','#c084fc','#0ea5e9','#fb923c','#f472b6','#14b8a6'];
+  WORLD_SPOTS.forEach((s, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const cx = col === 0 ? 295 : 705;
+    const cy = 592 + row * 136;
+    const p = State.spots[s.id];
+    const wished = !!p.wished;
+    const visited = wished || p.talkedNpcs.length > 0 || p.mission;
+    const sc = stampColors[i % stampColors.length];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((i % 2 === 0 ? -1 : 1) * 0.04);
+
+    // 외곽 라운드 박스/스탬프
+    ctx.fillStyle = wished ? 'rgba(74,222,128,0.12)' : (visited ? 'rgba(251,191,36,0.08)' : 'rgba(148,163,184,0.04)');
+    ctx.strokeStyle = wished ? sc : (visited ? '#fbbf24' : 'rgba(148,163,184,0.32)');
+    ctx.lineWidth = wished ? 4 : 2.5;
+    if (!wished) ctx.setLineDash([8, 6]);
+    ctx.fillRect(-165, -52, 330, 104);
+    ctx.strokeRect(-165, -52, 330, 104);
+    ctx.setLineDash([]);
+
+    // 스탬프 원형 도장
+    ctx.beginPath(); ctx.arc(-108, 0, 34, 0, Math.PI * 2);
+    ctx.strokeStyle = wished ? sc : 'rgba(148,163,184,0.35)';
+    ctx.lineWidth = 3; ctx.stroke();
+    ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = visited ? 1 : 0.35;
+    ctx.fillText(s.flag, -108, 2);
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = visited ? '#ffffff' : '#64748b';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(s.name, -58, -8);
+
+    ctx.fillStyle = wished ? '#86efac' : (visited ? '#fde68a' : '#64748b');
+    ctx.font = 'bold 17px sans-serif';
+    ctx.fillText(wished ? `✔ 소원 완료 · 🗣️ ${p.talkedNpcs.length}/3` : (visited ? `여행중 · 🗣️ ${p.talkedNpcs.length}/3` : '미방문'), -58, 24);
+    ctx.restore();
+  });
+
+  // 푸터
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94a3b8'; ctx.font = '18px sans-serif';
+  ctx.fillText(`발급일 ${dateStr}  ·  WISH 2027 세계 10대 일출 소원 투어`, W / 2, H - 72);
+
+  const safeNick = (State.nick || 'traveler').replace(/[^\w가-힣-]/g, '_');
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `wish2027_passport_${safeNick}.png`;
+  a.click();
+  playSfx('fanfare');
+  showToast('🛂 「2027 세계 일출 여권」 이미지가 저장되었어요!');
+}
+
+// 9. 3D 사진 찍기 → AI Vision 현지어 여행 엽서
 let lastPostcardDataUrl = '';
 async function captureWorldPostcard() {
-  if (!currentSpot || typeof renderer === 'undefined') return;
+  if (!currentSpot || typeof renderer === 'undefined' || !renderer) return;
   triggerFlash();
   renderer.render(scene, camera);
   lastPostcardDataUrl = renderer.domElement.toDataURL('image/jpeg', 0.85);
@@ -813,7 +995,7 @@ async function captureWorldPostcard() {
   const key = getApiKey();
   if (!key) {
     const sample = s.npcs[0].opts[0];
-    capEl.innerHTML = `<div style="font-size:14px;color:#fff;font-weight:700;">${sample.nat}</div><div style="font-size:11px;color:#ffd166;margin-top:4px;">${sample.rd}</div><div style="font-size:11.5px;color:#bfe8f7;margin-top:4px;">${sample.ko}</div><div style="font-size:10px;color:#94a3b8;margin-top:6px;">💡 [🤖 AI키]를 등록하면 AI가 방금 찍은 3D 풍경을 직접 보고 맞춤 엽서를 써줘요!</div>`;
+    capEl.innerHTML = `<div style="font-size:14px;color:#fff;font-weight:700;">${escHtml(sample.nat)}</div><div style="font-size:11px;color:#ffd166;margin-top:4px;">${escHtml(sample.rd)}</div><div style="font-size:11.5px;color:#bfe8f7;margin-top:4px;">${escHtml(sample.ko)}</div><div style="font-size:10px;color:#94a3b8;margin-top:6px;">💡 [🤖 AI키]를 등록하면 AI가 방금 찍은 3D 풍경을 직접 보고 맞춤 엽서를 써줘요!</div>`;
     return;
   }
   capEl.textContent = '🎨 AI가 방금 찍은 3D 풍경과 날씨를 감상하며 현지어 엽서를 쓰는 중...';
@@ -824,7 +1006,7 @@ async function captureWorldPostcard() {
       { inlineData: { mimeType: 'image/jpeg', data: b64 } }
     ]);
     collectVocab(s.id, r.words || []);
-    capEl.innerHTML = `<div style="font-size:14.5px;color:#fff;font-weight:700;">${r.nat}</div><div style="font-size:11px;color:#ffd166;margin-top:4px;">${r.rd}</div><div style="font-size:11.5px;color:#bfe8f7;margin-top:4px;">${r.ko}</div>`;
+    capEl.innerHTML = `<div style="font-size:14.5px;color:#fff;font-weight:700;">${escHtml(r.nat)}</div><div style="font-size:11px;color:#ffd166;margin-top:4px;">${escHtml(r.rd)}</div><div style="font-size:11.5px;color:#bfe8f7;margin-top:4px;">${escHtml(r.ko)}</div>`;
     addScore(30, 'AI 여행 엽서!');
     speakLang(r.nat, s.lang, null, s.voice);
   } catch (e) {
