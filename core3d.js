@@ -1,7 +1,12 @@
 // =================================================
-// core3d.js (v3) · 자동맞춤 간판 · 512px 벽돌/바닥 범프맵 · 비/파문/눈/안개/밤 네온바닥반사/그림자 · 3-NPC · 상인
+// core3d.js (v3.1)
+// - _clamp / createClimbStairs / createPineTree / dog 모델 완비
+// - 나라 전환 GPU 메모리 자동 정리(disposeObject3D)
+// - 미완료 NPC/미션/소원 빠른 카메라 안내 & 2회 클릭 이동(guideToNextTarget)
+// - 비/파문/눈/안개/밤 네온바닥반사/그림자 · 3-NPC · 상인
 // =================================================
 function at(o, x, y, z) { o.position.set(x, y, z); return o; }
+const _clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 window.PLACE_BUILDERS = {};
 window.PLACE_HEIGHT = {};
@@ -17,8 +22,57 @@ let ceremonyObjs = {}, crowdAgents = [], shopkeepers = [];
 let inGlobe = true, globeYaw = 0, globePitch = 0.25, globeTargetYaw = -2.25, globeTargetPitch = 0.42, globeHoldTimer = 0;
 
 const keys = {}, joyVec = { x: 0, y: 0 };
-let camYaw = 0, camDist = 6.8, playerPos = new THREE.Vector3(), playerYaw = Math.PI;
+let camYaw = 0, camYawTarget = null, camDist = 6.8, playerPos = new THREE.Vector3(), playerYaw = Math.PI;
 let isSprinting = false, velY = 0, isGrounded = true, walkCycle = 0;
+let guideTargetId = null, guidePulseTimer = 0, lastGuideKey = '', lastGuideAt = 0;
+
+// 0. GPU 메모리 안전 해제 유틸 (공유 텍스처·머티리얼 이중 해제 방지)
+let _shadowTex = null;
+function disposeObject3D(root) {
+  if (!root) return;
+  const geoSet = new Set(), matSet = new Set(), texSet = new Set();
+  const texKeys = ['map', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap'];
+  root.traverse(obj => {
+    if (obj.geometry) geoSet.add(obj.geometry);
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(m => {
+        if (!m) return;
+        matSet.add(m);
+        texKeys.forEach(k => {
+          if (m[k] && m[k] !== _shadowTex) texSet.add(m[k]);
+        });
+      });
+    }
+  });
+  texSet.forEach(t => { try { t.dispose(); } catch (e) {} });
+  matSet.forEach(m => { try { m.dispose(); } catch (e) {} });
+  geoSet.forEach(g => { try { g.dispose(); } catch (e) {} });
+}
+
+function clearRippleRings() {
+  rippleRings.forEach(r => {
+    if (r.mesh) {
+      worldGroup.remove(r.mesh);
+      disposeObject3D(r.mesh);
+    }
+  });
+  rippleRings = [];
+}
+
+function clearMistLayers() {
+  const matSet = new Set(), geoSet = new Set();
+  mistLayers.forEach(m => {
+    if (m.mesh) {
+      worldGroup.remove(m.mesh);
+      if (m.mesh.geometry) geoSet.add(m.mesh.geometry);
+      if (m.mesh.material) matSet.add(m.mesh.material);
+    }
+  });
+  matSet.forEach(mat => { if (mat.map && mat.map !== _shadowTex) mat.map.dispose(); mat.dispose(); });
+  geoSet.forEach(geo => geo.dispose());
+  mistLayers = [];
+}
 
 // 1. 하늘 돔 · 자동맞춤 간판(삐져나옴 0%) · 512px 벽돌/거친 바닥 범프맵 머티리얼
 function createSkyDome(stops) {
@@ -56,7 +110,6 @@ function makeTex(c1, c2, c3, rx, ry, mode = 'tile') {
   const S = 512, c = document.createElement('canvas'); c.width = S; c.height = S;
   const ctx = c.getContext('2d'); ctx.fillStyle = c1; ctx.fillRect(0, 0, S, S);
   if (mode === 'brick') {
-    // 또렷한 512px 엇갈림 조적 벽돌 + 깊고 선명한 줄눈!
     ctx.fillStyle = c3; ctx.fillRect(0, 0, S, S);
     const bh = 36, bw = 86, gap = 5;
     for (let row = 0; row * bh < S; row++) {
@@ -94,7 +147,6 @@ function makeTex(c1, c2, c3, rx, ry, mode = 'tile') {
       for (let k = 0; k < 6; k++) ctx.fillRect((k * 97 + y * 3) % S, y + 8 + (k % 3) * 8, 54, 2);
     }
   } else {
-    // sand, grass, snow, asphalt 거친 입자 + 결 표현
     for (let i = 0; i < 4200; i++) {
       ctx.fillStyle = i % 3 === 0 ? c2 : (i % 3 === 1 ? c3 : 'rgba(0,0,0,0.09)');
       const px = Math.random() * S, py = Math.random() * S;
@@ -139,8 +191,36 @@ function makeSurfaceMat(c1, c2, c3, rx, ry, mode = 'cobble', opts = {}) {
   }, opts));
 }
 
-// 2. 🌦️ 날씨(비+바닥파문 / 눈+눈더미 / 뿌연 안개) & 야경 간판 바닥 반사 & 바닥 그림자!
-let _shadowTex = null;
+// 등반 계단 공용 빌더 (places_1.js kr/us/pe 호환)
+function createClimbStairs(cx, z0, z1, width = 4.4, y0 = 0.2, y1 = 10.0, steps = 24, stepCol = 0x7a563c, railCol = 0xc93524) {
+  const g = new THREE.Group();
+  const sMat = new THREE.MeshStandardMaterial({ color: stepCol, roughness: 0.85 });
+  const rMat = new THREE.MeshStandardMaterial({ color: railCol, roughness: 0.55 });
+  const dz = (z1 - z0) / steps;
+  const dy = (y1 - y0) / steps;
+  for (let i = 0; i < steps; i++) {
+    const z = z0 + dz * (i + 0.5);
+    const y = y0 + dy * (i + 1);
+    const step = at(new THREE.Mesh(new THREE.BoxGeometry(width, Math.max(0.32, dy * 1.15), Math.abs(dz) * 1.12), sMat), cx, y - dy * 0.5, z);
+    step.receiveShadow = true; step.castShadow = true; g.add(step);
+    if (i % 4 === 0 || i === steps - 1) {
+      [-width / 2, width / 2].forEach(ox => {
+        g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.15, 8), rMat), cx + ox, y + 0.55, z));
+      });
+    }
+  }
+  const slopeLen = Math.hypot(z1 - z0, y1 - y0);
+  const slopeAng = Math.atan2(y1 - y0, z0 - z1);
+  [-width / 2, width / 2].forEach(ox => {
+    const rail = at(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, slopeLen), rMat), cx + ox, (y0 + y1) / 2 + 1.05, (z0 + z1) / 2);
+    rail.rotation.x = slopeAng;
+    g.add(rail);
+  });
+  worldGroup.add(g);
+  return g;
+}
+
+// 2. 날씨(비+바닥파문 / 눈+눈더미 / 뿌연 안개) & 야경 간판 바닥 반사 & 바닥 그림자
 function createContactShadow(radius = 0.55, opacity = 0.38) {
   if (!_shadowTex) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64;
@@ -155,7 +235,7 @@ function createContactShadow(radius = 0.55, opacity = 0.38) {
 function createNeonFloorGlow(x, y, z, hexCol, w = 5.5, d = 5.5, opacity = 0.42) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const ctx = c.getContext('2d'), col = new THREE.Color(hexCol);
-  const rgb = `${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)}`;
+  const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
   const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
   g.addColorStop(0, `rgba(${rgb},0.92)`); g.addColorStop(0.5, `rgba(${rgb},0.35)`); g.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
@@ -185,18 +265,19 @@ function createLowMist(col = 0xdbeafe, count = 16, baseY = 1.1, spreadX = 24, sp
 }
 
 function createRainWeather(count = 360, hFnOverride = null) {
-  if (rainPoints) { worldGroup.remove(rainPoints); rainPoints = null; }
+  if (rainPoints) { worldGroup.remove(rainPoints); disposeObject3D(rainPoints); rainPoints = null; }
+  clearRippleRings();
+
   const pos = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) {
     const x = (Math.random() - 0.5) * 38, y = Math.random() * 22, z = (Math.random() - 0.5) * 42;
-    pos[i*6] = x; pos[i*6+1] = y; pos[i*6+2] = z;
-    pos[i*6+3] = x - 0.14; pos[i*6+4] = y - 0.72; pos[i*6+5] = z;
+    pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
+    pos[i * 6 + 3] = x - 0.14; pos[i * 6 + 4] = y - 0.72; pos[i * 6 + 5] = z;
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   rainPoints = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xcbe8ff, transparent: true, opacity: 0.55 }));
   worldGroup.add(rainPoints);
 
-  // 바닥 빗방울 물웅덩이 파문(ripple) 14개!
   const hFn = hFnOverride || (currentSpot && PLACE_HEIGHT[currentSpot.id]) || (() => 0.2);
   for (let i = 0; i < 14; i++) {
     const rx = (Math.random() - 0.5) * 18, rz = -12 + Math.random() * 22;
@@ -207,9 +288,9 @@ function createRainWeather(count = 360, hFnOverride = null) {
 }
 
 function createParticles(col, count = 220) {
-  if (snowPoints) { worldGroup.remove(snowPoints); snowPoints = null; }
+  if (snowPoints) { worldGroup.remove(snowPoints); disposeObject3D(snowPoints); snowPoints = null; }
   const geo = new THREE.BufferGeometry(), p = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) { p[i*3] = (Math.random()-0.5)*46; p[i*3+1] = Math.random()*24; p[i*3+2] = (Math.random()-0.5)*52; }
+  for (let i = 0; i < count; i++) { p[i * 3] = (Math.random() - 0.5) * 46; p[i * 3 + 1] = Math.random() * 24; p[i * 3 + 2] = (Math.random() - 0.5) * 52; }
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
   snowPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 0.18, transparent: true, opacity: 0.88 }));
   worldGroup.add(snowPoints);
@@ -220,14 +301,15 @@ function setSpotWeather(mode) {
   else if (mode === 'rain') { createRainWeather(340); showToast('🌧️ 촉촉한 빗줄기와 물웅덩이 파문이 생겼어요!'); }
   else if (mode === 'fog') { createLowMist(0xdbeafe, 16, 1.2, 24, 28); showToast('🌫️ 신비로운 뿌연 안개가 골목에 깔렸어요!'); }
   else if (mode === 'clear') {
-    if (snowPoints) { worldGroup.remove(snowPoints); snowPoints = null; }
-    if (rainPoints) { worldGroup.remove(rainPoints); rainPoints = null; }
-    mistLayers.forEach(m => worldGroup.remove(m.mesh)); mistLayers = [];
+    if (snowPoints) { worldGroup.remove(snowPoints); disposeObject3D(snowPoints); snowPoints = null; }
+    if (rainPoints) { worldGroup.remove(rainPoints); disposeObject3D(rainPoints); rainPoints = null; }
+    clearRippleRings();
+    clearMistLayers();
     showToast('🌤️ 하늘이 맑게 개었어요!');
   } else if (mode === 'fireworks') spawnSkyFireworks(playerPos.x, playerPos.y + 12, playerPos.z - 16);
 }
 
-// 3. 👗 제씨 10벌 의상 (까만 롱패딩 + 풍성한 헤어 고정)
+// 3. 제씨 10벌 의상 (까만 롱패딩 + 풍성한 헤어 고정)
 const OUTFIT_MAP = {
   kr:{top:'#1f2228',bot:'#1f2228',longPuffer:true,scarf:'#d62828',hat:'none',pat:'puffer'},
   us:{top:'#1b5e3a',bot:'#2c4a75',scarf:'#d62828',hat:'ribbon',hatCol:'#e63946',pat:'ugly_xmas'},
@@ -250,7 +332,7 @@ function makeOutfitTex(base, pat) {
     ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(128, 134, 11, 0, 7); ctx.fill();
   } else if (pat === 'andes') ['#e76f51','#f4a261','#e9c46a','#2a9d8f','#264653'].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * 52, 256, 26); });
   else if (pat === 'nordic') { ctx.fillStyle = '#e63946'; ctx.fillRect(0, 52, 256, 44); ctx.fillStyle = '#fff'; for (let x = 16; x < 256; x += 32) { ctx.fillRect(x - 2, 60, 4, 28); ctx.fillRect(x - 12, 72, 24, 4); } }
-  else if (pat === 'floral' || pat === 'batik') { ctx.fillStyle = '#ffd166'; for (let i = 0; i < 24; i++) { ctx.beginPath(); ctx.arc((i*47)%240+8, (i*73)%240+8, 9, 0, 7); ctx.fill(); } }
+  else if (pat === 'floral' || pat === 'batik') { ctx.fillStyle = '#ffd166'; for (let i = 0; i < 24; i++) { ctx.beginPath(); ctx.arc((i * 47) % 240 + 8, (i * 73) % 240 + 8, 9, 0, 7); ctx.fill(); } }
   else if (pat === 'boho') { ctx.fillStyle = '#e9c46a'; for (let y = 20; y < 256; y += 44) ctx.fillRect(0, y, 256, 10); }
   return new THREE.CanvasTexture(c);
 }
@@ -302,7 +384,7 @@ function buildJessyForSpot(spotId) {
   return g;
 }
 
-// 4. 👥 NPC(3명 지원!) · 상인 NPC · 목표 빛 기둥 · 18명 7모션 군중
+// 4. NPC(3명 지원) · 상인 NPC · 목표 빛 기둥 · 18명 7모션 군중
 function createDetailedPerson(look) {
   const g = new THREE.Group();
   g.add(createContactShadow(0.48, 0.36));
@@ -356,7 +438,7 @@ function createNPC(look, spot, pos, rot = 0, npcIdx = 0) {
   const m = at(createMarker(0x38bdf8), pos.x, pos.y + 2.55, pos.z); worldGroup.add(m);
   const beacon = createTargetBeacon(pos.x, pos.y, pos.z, 0x38bdf8);
   registerNameplate(g, npcData.badge, npcData.name, false, 2.38);
-  interactables.push({ id: `npc_${npcIdx}`, type: 'npc', npcIdx, btn: `💬 ${npcData.name} (${npcData.topic}) [E]`, pos: pos.clone(), radius: 3.1, marker: m, beacon, mesh: g });
+  interactables.push({ id: `npc_${npcIdx}`, type: 'npc', npcIdx, label: npcData.name, btn: `💬 ${npcData.name} (${npcData.topic}) [E]`, pos: pos.clone(), radius: 3.1, marker: m, beacon, mesh: g });
   return g;
 }
 
@@ -374,6 +456,61 @@ function createBench(x, y, z, rotY = 0, woodCol = 0x7c5338) {
   b.add(at(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 0.1), wm), 0, 0.86, -0.26));
   [-0.85, 0.85].forEach(lx => b.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.55), im), lx, 0.26, 0)));
   b.position.set(x, y, z); b.rotation.y = rotY; worldGroup.add(b); return b;
+}
+
+// 🎯 미완료 NPC/미션/소원 빠른 카메라 안내 & 2회 클릭 이동
+function guideToNextTarget(type = 'npc') {
+  if (inGlobe || inChat || !currentSpot || !playerGroup) return;
+  const p = State.spots[currentSpot.id];
+  const isPending = (it) => {
+    if (it.type !== type) return false;
+    if (type === 'npc') return !p.talkedNpcs.includes(it.npcIdx);
+    if (type === 'mission') return !p.mission;
+    if (type === 'wish') return !p.wished;
+    return false;
+  };
+  const candidates = interactables.filter(isPending);
+  if (!candidates.length) {
+    const doneMsg = type === 'npc' ? '🎉 이 도시의 현지인 3명을 모두 만났어요!' : (type === 'mission' ? '🎉 이 도시 미션을 이미 완료했어요!' : '✨ 이 도시의 소원을 이미 빌었어요!');
+    showToast(doneMsg);
+    playSfx('good');
+    return;
+  }
+
+  candidates.sort((a, b) => Math.hypot(a.pos.x - playerPos.x, a.pos.z - playerPos.z) - Math.hypot(b.pos.x - playerPos.x, b.pos.z - playerPos.z));
+  const target = candidates[0];
+  const dist = Math.hypot(target.pos.x - playerPos.x, target.pos.z - playerPos.z);
+  const now = Date.now();
+  const key = `${currentSpot.id}_${target.id}`;
+  const isSecondTap = (lastGuideKey === key && now - lastGuideAt < 4500 && dist > 3.6);
+
+  if (isSecondTap) {
+    const hFn = PLACE_HEIGHT[currentSpot.id] || (() => 0.2);
+    const bFn = PLACE_BOUNDS[currentSpot.id] || (() => true);
+    const ang = Math.atan2(playerPos.x - target.pos.x, playerPos.z - target.pos.z);
+    let nx = target.pos.x + Math.sin(ang) * 2.2;
+    let nz = target.pos.z + Math.cos(ang) * 2.2;
+    if (!bFn(nx, nz)) { nx = target.pos.x; nz = target.pos.z + 1.8; }
+    if (!bFn(nx, nz)) { nx = target.pos.x; nz = target.pos.z; }
+    playerPos.set(nx, hFn(nx, nz), nz);
+    velY = 0; isGrounded = true;
+    playerYaw = Math.atan2(target.pos.x - nx, target.pos.z - nz);
+    camYawTarget = Math.atan2(-(target.pos.x - nx), -(target.pos.z - nz));
+    playSfx('good');
+    showToast(`✨ ${target.label || (type === 'mission' ? '미션 위치' : '소원 장소')} 근처로 안내했어요!`);
+    lastGuideKey = ''; lastGuideAt = 0;
+  } else {
+    const dx = target.pos.x - playerPos.x, dz = target.pos.z - playerPos.z;
+    camYawTarget = Math.atan2(-dx, -dz);
+    playerYaw = Math.atan2(dx, dz);
+    guideTargetId = target.id;
+    guidePulseTimer = 4.5;
+    lastGuideKey = key; lastGuideAt = now;
+    playSfx('select');
+    const name = target.label || (type === 'mission' ? currentSpot.missionLabel : '2027 소원 장소');
+    const hint = dist > 3.6 ? ' · 한 번 더 누르면 근처로 이동!' : '';
+    showToast(`🧭 ${name} 방향 (${Math.round(dist)}m)${hint}`);
+  }
 }
 
 const CROWD_PALETTES = {
@@ -444,7 +581,7 @@ function spawnAutoFestiveCrowd(spot) {
   });
 }
 
-// 5. 🌲 고유 수종 나무 · 프롭 · 파티클 · 3D 지구본
+// 5. 고유 수종 나무 · 프롭 · 파티클 · 3D 지구본
 function createDiverseTree(species = 'korean_pine', seed = 1) {
   const r = (k) => { const s = Math.sin(seed * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); };
   const sc = 0.82 + r(1) * 0.52, leanX = (r(2) - 0.5) * 0.16, leanZ = (r(3) - 0.5) * 0.16, g = new THREE.Group();
@@ -486,20 +623,60 @@ function createDiverseTree(species = 'korean_pine', seed = 1) {
   g.rotation.set(leanX, r(10) * Math.PI * 2, leanZ); g.scale.setScalar(sc); return g;
 }
 
+// 구버전 createPineTree 호환 래퍼
+function createPineTree(snow = false, sc = 1) {
+  const t = createDiverseTree(snow ? 'alpine_fir' : 'korean_pine', Math.round(sc * 17) + 3);
+  t.scale.multiplyScalar(sc);
+  return t;
+}
+
 function createSunriseSun(x, y, z, col = 0xffb74d) {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.SphereGeometry(6.4, 22, 18), new THREE.MeshBasicMaterial({ color: col, fog: false })));
   g.add(new THREE.Mesh(new THREE.SphereGeometry(9.0, 20, 16), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.24, fog: false })));
   at(g, x, y, z); worldGroup.add(g); ceremonyObjs.sun = g; return g;
 }
+
 function createAnimal(type) {
   const g = new THREE.Group(); g.add(createContactShadow(0.35, 0.3));
-  if (type === 'alpaca') { const w = new THREE.MeshStandardMaterial({ color: 0xf5ebd6 }); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), w), 0, 0.72, 0)); g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.78, 10), w), 0, 1.18, 0.28)); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), w), 0, 1.56, 0.34)); [[-0.18,-0.2],[0.18,-0.2],[-0.18,0.2],[0.18,0.2]].forEach(([x,z]) => g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.6, 8), w), x, 0.3, z))); }
-  else if (type === 'snowman') { const sm = new THREE.MeshStandardMaterial({ color: 0xf8fafc }); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 14), sm), 0, 0.55, 0)); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), sm), 0, 1.25, 0)); const nr = at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 })), 0, 1.25, 0.42); nr.rotation.x = Math.PI / 2; g.add(nr); const sc = at(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 8, 16), new THREE.MeshStandardMaterial({ color: 0xd62828 })), 0, 0.96, 0); sc.rotation.x = Math.PI / 2; g.add(sc); }
-  else if (type === 'seagull') { const wm = new THREE.MeshStandardMaterial({ color: 0xf8fafc }); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), wm), 0, 0.22, 0)); g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.04, 0.16), wm), 0, 0.26, 0)); const bk = at(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b })), 0, 0.24, 0.22); bk.rotation.x = Math.PI / 2; g.add(bk); }
-  else { const m = new THREE.MeshStandardMaterial({ color: type === 'shiba' ? 0xd98a36 : 0xf4a261 }); const b = at(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), m), 0, 0.26, 0); b.scale.set(0.85, 0.8, 1.35); g.add(b); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), m), 0, 0.44, 0.28)); [-0.1, 0.1].forEach(ex => g.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.13, 4), m), ex, 0.62, 0.26))); }
+  if (type === 'alpaca') {
+    const w = new THREE.MeshStandardMaterial({ color: 0xf5ebd6 });
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), w), 0, 0.72, 0));
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.78, 10), w), 0, 1.18, 0.28));
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), w), 0, 1.56, 0.34));
+    [[-0.18,-0.2],[0.18,-0.2],[-0.18,0.2],[0.18,0.2]].forEach(([x,z]) => g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.6, 8), w), x, 0.3, z)));
+  } else if (type === 'snowman') {
+    const sm = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 14), sm), 0, 0.55, 0));
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), sm), 0, 1.25, 0));
+    const nr = at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 })), 0, 1.25, 0.42); nr.rotation.x = Math.PI / 2; g.add(nr);
+    const sc = at(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 8, 16), new THREE.MeshStandardMaterial({ color: 0xd62828 })), 0, 0.96, 0); sc.rotation.x = Math.PI / 2; g.add(sc);
+  } else if (type === 'seagull') {
+    const wm = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), wm), 0, 0.22, 0));
+    g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.04, 0.16), wm), 0, 0.26, 0));
+    const bk = at(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b })), 0, 0.24, 0.22); bk.rotation.x = Math.PI / 2; g.add(bk);
+  } else if (type === 'dog') {
+    const fur = new THREE.MeshStandardMaterial({ color: 0xb87c4b, roughness: 0.8 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 });
+    const b = at(new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), fur), 0, 0.28, 0); b.scale.set(0.85, 0.8, 1.38); g.add(b);
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), fur), 0, 0.48, 0.28));
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), white), 0, 0.42, 0.44));
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a120e })), 0, 0.45, 0.51));
+    [-0.17, 0.17].forEach(ex => {
+      const ear = at(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.1), new THREE.MeshStandardMaterial({ color: 0x7c4d2b })), ex, 0.48, 0.26);
+      ear.rotation.z = ex < 0 ? 0.35 : -0.35; g.add(ear);
+    });
+    const tail = at(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.28, 8), fur), 0, 0.4, -0.36); tail.rotation.x = -0.7; g.add(tail);
+  } else {
+    const m = new THREE.MeshStandardMaterial({ color: type === 'shiba' ? 0xd98a36 : 0xf4a261 });
+    const b = at(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), m), 0, 0.26, 0); b.scale.set(0.85, 0.8, 1.35); g.add(b);
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), m), 0, 0.44, 0.28));
+    [-0.1, 0.1].forEach(ex => g.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.13, 4), m), ex, 0.62, 0.26)));
+  }
   return g;
 }
+
 function createMarker(col = 0xffe066) {
   const m = new THREE.Group(); m.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: col })));
   const r = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.024, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff8dc })); r.rotation.x = Math.PI / 2; m.add(r); return m;
@@ -545,13 +722,13 @@ function triggerSpotCeremony3D() {
   triggerFlash();
 }
 
-// 🌍 2048x1024 정밀 3D 지구본
+// 2048x1024 정밀 3D 지구본
 function latLonToVec3(lat, lon, r) { const phi = (90 - lat) * Math.PI / 180, theta = (lon + 180) * Math.PI / 180; return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta)); }
 function drawPolyLL(ctx, pts, fill, stroke) { ctx.beginPath(); pts.forEach(([lat, lon], i) => { const x = ((lon + 180) / 360) * 2048, y = ((90 - lat) / 180) * 1024; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); } }
 function buildGlobe3D() {
   globeGroup = new THREE.Group(); scene.add(globeGroup);
   const sg = new THREE.BufferGeometry(), sp = new Float32Array(550 * 3);
-  for (let i = 0; i < 550; i++) { sp[i*3]=(Math.random()-0.5)*95; sp[i*3+1]=(Math.random()-0.5)*65; sp[i*3+2]=-10 - Math.random()*55; }
+  for (let i = 0; i < 550; i++) { sp[i * 3] = (Math.random() - 0.5) * 95; sp[i * 3 + 1] = (Math.random() - 0.5) * 65; sp[i * 3 + 2] = -10 - Math.random() * 55; }
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   globeGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.14 })));
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const ctx = c.getContext('2d');
@@ -601,15 +778,27 @@ function initCore3D() {
   animate();
 }
 
-function showGlobe3D() { inGlobe = true; globeGroup.visible = true; worldGroup.visible = false; if (playerGroup) playerGroup.visible = false; scene.fog = null; document.getElementById('nameplate-layer').innerHTML = ''; camera.clearViewOffset(); }
+function showGlobe3D() {
+  inGlobe = true; globeGroup.visible = true; worldGroup.visible = false;
+  if (playerGroup) playerGroup.visible = false;
+  scene.fog = null;
+  document.getElementById('nameplate-layer').innerHTML = '';
+  camera.clearViewOffset();
+}
 
 function enterSpot3D(spot) {
   inGlobe = false; globeGroup.visible = false; worldGroup.visible = true;
+
+  // 이전 도시 GPU 메모리 안전 해제
+  disposeObject3D(worldGroup);
   while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
-  if (playerGroup) scene.remove(playerGroup);
+  if (playerGroup) { disposeObject3D(playerGroup); scene.remove(playerGroup); playerGroup = null; }
+
   document.getElementById('nameplate-layer').innerHTML = '';
   nameplates = []; interactables = []; fwParticles = []; confettiParticles = []; rippleRings = []; mistLayers = [];
-  snowPoints = null; rainPoints = null; ceremonyObjs = {}; crowdAgents = []; shopkeepers = []; window.PLACE_ANIMS = []; nearTarget = null;
+  snowPoints = null; rainPoints = null; ceremonyObjs = {}; crowdAgents = []; shopkeepers = []; window.PLACE_ANIMS = [];
+  nearTarget = null; camYawTarget = null; guideTargetId = null; guidePulseTimer = 0; lastGuideKey = ''; lastGuideAt = 0;
+  velY = 0; isGrounded = true;
 
   if (PLACE_BUILDERS[spot.id]) PLACE_BUILDERS[spot.id](spot);
   spawnAutoFestiveCrowd(spot);
@@ -644,7 +833,7 @@ function triggerInteract() {
 
 function setupInput(dom) {
   window.addEventListener('keydown', e => {
-    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     keys[e.code] = true;
     if (e.code === 'KeyE' && !inGlobe && !inChat && nearTarget) triggerInteract();
     if (e.code === 'Space' && !inGlobe && !inChat) { e.preventDefault(); triggerJump(); }
@@ -658,19 +847,19 @@ function setupInput(dom) {
   window.addEventListener('mousemove', e => {
     if (!drag || inChat) return;
     if (inGlobe) { globeHoldTimer = 3.0; globeTargetYaw += (e.clientX - lx) * 0.008; globeTargetPitch = Math.max(-0.8, Math.min(0.8, globeTargetPitch + (e.clientY - ly) * 0.006)); }
-    else camYaw -= (e.clientX - lx) * 0.007;
+    else { camYawTarget = null; camYaw -= (e.clientX - lx) * 0.007; }
     lx = e.clientX; ly = e.clientY;
   });
   dom.addEventListener('wheel', e => { if (!inGlobe && !inChat) camDist = Math.max(3.6, Math.min(13, camDist + e.deltaY * 0.004)); }, { passive: true });
 
   let cTid = null, ltx = 0;
   dom.addEventListener('touchstart', e => { if (inChat) return; for (const t of e.changedTouches) if (cTid === null) { cTid = t.identifier; ltx = t.clientX; } }, { passive: true });
-  dom.addEventListener('touchmove', e => { if (inChat) return; for (const t of e.changedTouches) if (t.identifier === cTid) { if (inGlobe) { globeHoldTimer = 3.0; globeTargetYaw += (t.clientX - ltx) * 0.01; } else camYaw -= (t.clientX - ltx) * 0.009; ltx = t.clientX; } }, { passive: true });
+  dom.addEventListener('touchmove', e => { if (inChat) return; for (const t of e.changedTouches) if (t.identifier === cTid) { if (inGlobe) { globeHoldTimer = 3.0; globeTargetYaw += (t.clientX - ltx) * 0.01; } else { camYawTarget = null; camYaw -= (t.clientX - ltx) * 0.009; } ltx = t.clientX; } }, { passive: true });
   dom.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === cTid) cTid = null; });
 
   const jz = document.getElementById('joy-zone'), jk = document.getElementById('joy-knob');
   let jTid = null, jM = false, maxR = 35;
-  const upd = (cx, cy) => { const r = jz.getBoundingClientRect(); let dx = cx - (r.left + r.width/2), dy = cy - (r.top + r.height/2), d = Math.hypot(dx, dy); if (d > maxR) { dx = dx/d*maxR; dy = dy/d*maxR; } jk.style.transform = `translate(${dx}px,${dy}px)`; joyVec.x = dx/maxR; joyVec.y = dy/maxR; };
+  const upd = (cx, cy) => { const r = jz.getBoundingClientRect(); let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), d = Math.hypot(dx, dy); if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; } jk.style.transform = `translate(${dx}px,${dy}px)`; joyVec.x = dx / maxR; joyVec.y = dy / maxR; };
   const rst = () => { jk.style.transform = 'translate(0,0)'; joyVec.x = 0; joyVec.y = 0; };
   jz.addEventListener('touchstart', e => { e.stopPropagation(); jTid = e.changedTouches[0].identifier; upd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
   jz.addEventListener('touchmove', e => { e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === jTid) upd(t.clientX, t.clientY); }, { passive: true });
@@ -695,7 +884,6 @@ function animate() {
 
   PLACE_ANIMS.forEach(fn => fn(dt, t));
 
-  // 상인 NPC 생동감 모션
   shopkeepers.forEach(sk => {
     const lb = sk.mesh.userData.limbs; if (!lb) return;
     lb.rArm.rotation.x = -0.85 + Math.sin(t * 3.8 + sk.ph) * 0.35;
@@ -703,7 +891,6 @@ function animate() {
     lb.headPivot.rotation.y = Math.sin(t * 1.4 + sk.ph) * 0.22;
   });
 
-  // 7모션 연말 인파
   crowdAgents.forEach(c => {
     const lb = c.mesh.userData.limbs; if (!lb) return;
     if (c.mode === 'stroll') {
@@ -722,7 +909,6 @@ function animate() {
   if (ceremonyObjs.lanternRising && ceremonyObjs.skyLantern) { ceremonyObjs.skyLantern.position.y += dt * 2.5; ceremonyObjs.skyLantern.rotation.y += dt; }
   if (ceremonyObjs.bell && ceremonyObjs.bellSwing > 0) { ceremonyObjs.bellSwing -= dt; ceremonyObjs.bell.rotation.z = Math.sin(t * 10) * 0.35 * ceremonyObjs.bellSwing; }
 
-  // 날씨 애니메이션 (눈 · 비 · 바닥 물웅덩이 파문 · 뿌연 안개)
   if (snowPoints) {
     const sp = snowPoints.geometry.attributes.position;
     for (let i = 0; i < sp.count; i++) { let y = sp.getY(i) - dt * 2.3; if (y < 0) y = 22; sp.setY(i, y); sp.setX(i, sp.getX(i) + Math.sin(t + i) * 0.008); }
@@ -746,15 +932,34 @@ function animate() {
   });
   mistLayers.forEach(m => { m.mesh.position.x = m.bx + Math.sin(t * m.spd + m.ph) * 2.2; });
 
-  for (let i = fwParticles.length - 1; i >= 0; i--) { const f = fwParticles[i]; f.m.position.x += f.vx; f.m.position.y += f.vy; f.m.position.z += f.vz; f.vy -= 0.005; f.life -= dt * 0.65; f.m.scale.setScalar(Math.max(0.01, f.life)); if (f.life <= 0) { worldGroup.remove(f.m); fwParticles.splice(i, 1); } }
-  for (let i = confettiParticles.length - 1; i >= 0; i--) { const c = confettiParticles[i]; c.m.position.x += c.vx; c.m.position.y += c.vy; c.m.position.z += c.vz; c.vy -= 0.007; c.m.rotation.x += c.rv; c.m.rotation.y += c.rv * 1.3; c.life -= dt; if (c.life <= 0) { worldGroup.remove(c.m); confettiParticles.splice(i, 1); } }
+  for (let i = fwParticles.length - 1; i >= 0; i--) { const f = fwParticles[i]; f.m.position.x += f.vx; f.m.position.y += f.vy; f.m.position.z += f.vz; f.vy -= 0.005; f.life -= dt * 0.65; f.m.scale.setScalar(Math.max(0.01, f.life)); if (f.life <= 0) { worldGroup.remove(f.m); disposeObject3D(f.m); fwParticles.splice(i, 1); } }
+  for (let i = confettiParticles.length - 1; i >= 0; i--) { const c = confettiParticles[i]; c.m.position.x += c.vx; c.m.position.y += c.vy; c.m.position.z += c.vz; c.vy -= 0.007; c.m.rotation.x += c.rv; c.m.rotation.y += c.rv * 1.3; c.life -= dt; if (c.life <= 0) { worldGroup.remove(c.m); disposeObject3D(c.m); confettiParticles.splice(i, 1); } }
 
-  // 목표 마커 & 3D 은은한 빛 기둥 표시 (미니맵/나침반 없이도 직관적 탐색!)
+  if (guidePulseTimer > 0) {
+    guidePulseTimer -= dt;
+    if (guidePulseTimer <= 0) guideTargetId = null;
+  }
+
   interactables.forEach((it, i) => {
     const p = State.spots[currentSpot.id];
     const active = (it.type === 'npc' && !p.talkedNpcs.includes(it.npcIdx)) || (it.type === 'mission' && !p.mission) || (it.type === 'wish' && !p.wished);
-    if (it.marker) { it.marker.visible = active; it.marker.rotation.y = t * 2 + i; it.marker.position.y = it.pos.y + (it.markerY || (it.type === 'npc' ? 2.55 : 1.7)) + Math.sin(t * 3 + i) * 0.1; }
-    if (it.beacon) it.beacon.visible = active;
+    const isGuided = (guideTargetId === it.id && guidePulseTimer > 0 && active);
+    if (it.marker) {
+      it.marker.visible = active;
+      it.marker.rotation.y = t * (isGuided ? 5.0 : 2.0) + i;
+      it.marker.position.y = it.pos.y + (it.markerY || (it.type === 'npc' ? 2.55 : 1.7)) + Math.sin(t * (isGuided ? 7 : 3) + i) * 0.14;
+      it.marker.scale.setScalar(isGuided ? 1.35 : 1.0);
+    }
+    if (it.beacon) {
+      it.beacon.visible = active;
+      if (isGuided) {
+        it.beacon.material.opacity = 0.28 + Math.sin(t * 9) * 0.14;
+        it.beacon.scale.set(1.8, 1.35, 1.8);
+      } else {
+        it.beacon.material.opacity = 0.16;
+        it.beacon.scale.set(1, 1, 1);
+      }
+    }
   });
 
   let moving = false;
@@ -791,6 +996,7 @@ function animate() {
   }
 
   if (inChat) {
+    camYawTarget = null;
     const npc = interactables.find(x => x.type === 'npc' && x.npcIdx === currentNpcIdx) || interactables.find(x => x.type === 'npc');
     if (npc) {
       const dx = npc.pos.x - playerPos.x, dz = npc.pos.z - playerPos.z;
@@ -801,6 +1007,13 @@ function animate() {
       camera.lookAt(mx, playerPos.y + 1.45, mz);
     }
   } else {
+    if (camYawTarget !== null) {
+      let yd = camYawTarget - camYaw;
+      while (yd > Math.PI) yd -= Math.PI * 2;
+      while (yd < -Math.PI) yd += Math.PI * 2;
+      camYaw += yd * 0.12;
+      if (Math.abs(yd) < 0.015) camYawTarget = null;
+    }
     camera.position.lerp(new THREE.Vector3(playerPos.x + Math.sin(camYaw) * camDist, playerPos.y + 2.8 + (camDist - 5) * 0.25, playerPos.z + Math.cos(camYaw) * camDist), 0.12);
     camera.lookAt(playerPos.x, playerPos.y + 1.5, playerPos.z);
   }
