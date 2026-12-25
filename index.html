@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>2027 세계 10대 일출 소원 투어 · WISH 2027</title>
+<title>2027 세계 10대 일출 소원 투어 v2 · WISH 2027</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&family=Noto+Serif+TC:wght@700;900&display=swap');
@@ -17,7 +17,7 @@
   #nameplate-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
   .soft-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 24; background: radial-gradient(circle at center, transparent 62%, rgba(6,8,16,0.42) 100%); }
 
-  /* 1. 3D 지구본 위 타이틀 UI (가운데 지구본은 직접 드래그 회전 가능!) */
+  /* 1. 3D 지구본 위 타이틀 UI */
   #title-ui { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
   #title-ui.hidden { display: none; }
 
@@ -44,7 +44,7 @@
   /* 좌측 2027 소원 모드 카드 & 우측 선택 도시 미리보기 카드 */
   .t-mid { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex: 1; padding: 8px 0; }
   .wish-setup {
-    pointer-events: auto; width: min(290px, 100%); background: rgba(12,16,30,0.8); backdrop-filter: blur(8px);
+    pointer-events: auto; width: min(295px, 100%); background: rgba(12,16,30,0.82); backdrop-filter: blur(8px);
     border: 2px solid #c99a52; padding: 11px 12px; font-size: 11.5px; line-height: 1.55;
   }
   .ws-title { color: #ffe082; font-size: 12.5px; margin-bottom: 6px; }
@@ -60,11 +60,11 @@
   }
 
   .city-preview {
-    pointer-events: auto; width: min(300px, 100%); background: rgba(12,16,30,0.84); backdrop-filter: blur(8px);
+    pointer-events: auto; width: min(310px, 100%); background: rgba(12,16,30,0.84); backdrop-filter: blur(8px);
     border: 2px solid #ffe082; padding: 12px 14px; font-size: 11.5px; line-height: 1.6; box-shadow: 0 8px 28px rgba(0,0,0,0.6);
   }
-  .cp-head { font-size: 17px; color: #ffe699; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-  .cp-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,224,130,0.18); border: 1px solid #ffd166; color: #ffe082; }
+  .cp-head { font-size: 16.5px; color: #ffe699; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .cp-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,224,130,0.18); border: 1px solid #ffd166; color: #ffe082; white-space: nowrap; }
   .cp-row { color: #e2e8f0; margin-top: 3px; font-size: 11px; }
   .cp-go {
     margin-top: 10px; width: 100%; font-family: 'Galmuri11', monospace; font-size: 13px; padding: 10px;
@@ -90,8 +90,8 @@
   .dock-st { font-size: 9px; color: #fde68a; }
 
   /* 2. 이름표 & 인게임 HUD */
-  .nameplate { position: absolute; transform: translate(-50%,-100%); background: rgba(252,246,232,0.9); color: #2b1d17; border: 1.5px solid #a87948; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
-  .nameplate.me-plate { border-color: #c94a34; background: rgba(255,248,224,0.95); }
+  .nameplate { position: absolute; transform: translate(-50%,-100%); background: rgba(252,246,232,0.92); color: #2b1d17; border: 1.5px solid #a87948; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 5px; box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
+  .nameplate.me-plate { border-color: #c94a34; background: rgba(255,248,224,0.96); }
   .np-badge { background: #3b6e52; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 999px; }
   .me-plate .np-badge { background: #b83b28; }
 
@@ -104,7 +104,7 @@
   .jm-row { display: flex; justify-content: space-between; gap: 8px; }
   .jm-val { color: #fbbf24; } .jm-val.done { color: #86efac; }
 
-  .compass-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(16,20,34,0.86); border: 2px solid #e0b35a; padding: 7px 14px; display: flex; align-items: center; gap: 10px; max-width: min(410px, calc(100% - 24px)); }
+  .compass-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(16,20,34,0.86); border: 2px solid #e0b35a; padding: 7px 14px; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100% - 24px)); }
   .c-circle { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #ffd166; background: rgba(255,209,102,0.16); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #compass-arrow { font-size: 15px; color: #ffe066; display: inline-block; }
   .c-txt { font-size: 11.5px; color: #fef0c7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -141,44 +141,64 @@
   @keyframes sRise { 0%{opacity:0;transform:translate(-50%,-20%) scale(0.7);} 25%{opacity:1;transform:translate(-50%,-50%) scale(1.1);} 100%{opacity:0;transform:translate(-50%,-135%) scale(1);} }
   #flash-fx { position: fixed; inset: 0; background: #fff8e7; z-index: 155; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 
-  /* 3. 반투명 다국어 대화창 (모바일 하단 도킹 + 캐릭터 노출!) */
-  #chat-window { position: fixed; top: 52px; right: 18px; width: min(445px, calc(100% - 24px)); max-height: calc(100vh - 82px); z-index: 75; background: rgba(14,18,32,0.52); backdrop-filter: blur(5px); border: 2px solid #e0b35a; display: none; flex-direction: column; pointer-events: auto; touch-action: pan-y; }
+  /* 3. 반투명 다국어 대화창 (모바일 하단 도킹 + 캐릭터 노출 + 단어 암기 카드!) */
+  #chat-window { position: fixed; top: 52px; right: 18px; width: min(470px, calc(100% - 24px)); max-height: calc(100vh - 82px); z-index: 75; background: rgba(14,18,32,0.56); backdrop-filter: blur(6px); border: 2px solid #e0b35a; display: none; flex-direction: column; pointer-events: auto; touch-action: pan-y; }
   #chat-window.open { display: flex; }
-  .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px dashed rgba(224,179,90,0.45); background: rgba(20,26,46,0.78); gap: 6px; }
+  .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px dashed rgba(224,179,90,0.45); background: rgba(20,26,46,0.82); gap: 6px; flex-wrap: wrap; }
+  .chat-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .chat-npc { font-size: 12.5px; color: #ffe082; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tts-badge { font-size: 9.5px; padding: 2px 6px; border-radius: 999px; background: rgba(56,189,248,0.18); border: 1px solid #7dd3fc; color: #bae6fd; white-space: nowrap; }
+  #tts-badge.ai-on { background: rgba(168,85,247,0.28); border-color: #e9d5ff; color: #f5d0fe; }
   .chat-btns { display: flex; gap: 4px; flex-shrink: 0; }
   .c-sbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; background: rgba(34,42,68,0.92); border: 1px solid #c99a52; color: #fae6c3; cursor: pointer; }
   .c-aibtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 7px; background: #5b21b6; border: 1px solid #d8b4fe; color: #fff; cursor: pointer; }
   .c-aibtn.active { background: #7e22ce; border-color: #fde047; }
   .c-xbtn { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 8px; background: #b53d28; border: 1px solid #ffe082; color: #fff; cursor: pointer; }
 
-  #chat-log { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; max-height: 44vh; touch-action: pan-y; }
-  .b-wrap { display: flex; flex-direction: column; max-width: 92%; }
+  #chat-log { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; max-height: 46vh; touch-action: pan-y; }
+  .b-wrap { display: flex; flex-direction: column; max-width: 95%; }
   .b-wrap.npc { align-self: flex-start; } .b-wrap.me { align-self: flex-end; }
   .b-who { font-size: 10px; color: #cbd5e1; margin-bottom: 2px; padding: 0 4px; }
   .b-wrap.me .b-who { text-align: right; color: #fde68a; }
   .bubble { padding: 9px 11px; border-radius: 12px; border: 1.5px solid #9c7a4c; }
-  .b-wrap.npc .bubble { background: rgba(22,28,48,0.78); border-top-left-radius: 2px; }
-  .b-wrap.me .bubble { background: rgba(138,48,34,0.8); border-color: #f0b86e; border-top-right-radius: 2px; }
+  .b-wrap.npc .bubble { background: rgba(22,28,48,0.82); border-top-left-radius: 2px; }
+  .b-wrap.me .bubble { background: rgba(138,48,34,0.82); border-color: #f0b86e; border-top-right-radius: 2px; }
   .b-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
-  .b-nat { font-size: 16.5px; font-weight: 900; color: #ffffff; line-height: 1.38; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+  .b-nat { font-size: 15.5px; font-weight: 900; color: #ffffff; line-height: 1.42; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
   .b-tools { display: flex; gap: 3px; flex-shrink: 0; }
   .b-play { background: rgba(255,224,153,0.18); border: 1px solid rgba(255,224,153,0.5); color: #ffe399; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; cursor: pointer; }
   .b-sub { margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,232,180,0.24); display: flex; flex-direction: column; gap: 4px; }
-  .b-read { font-size: 11px; color: #ffd166; } .b-ko { font-size: 12px; font-weight: 700; color: #bfe8f7; }
+  .b-read { font-size: 11px; color: #ffd166; line-height: 1.4; }
+  .b-ko { font-size: 12px; font-weight: 700; color: #bfe8f7; line-height: 1.42; }
   .lbl-tag { display: inline-block; font-size: 9px; padding: 1px 4px; border-radius: 3px; margin-right: 4px; font-weight: 700; }
   .lbl-read { background: rgba(255,209,102,0.18); border: 1px solid rgba(255,209,102,0.45); color: #ffd166; }
   .lbl-ko { background: rgba(191,232,247,0.16); border: 1px solid rgba(191,232,247,0.42); color: #bfe8f7; }
   .hide-ko .b-sub { display: none; }
 
-  #chat-choices { padding: 9px 10px 11px; border-top: 1px dashed rgba(224,179,90,0.4); background: rgba(10,14,26,0.56); display: flex; flex-direction: column; gap: 6px; }
-  .reply-btn { text-align: left; font-family: 'Galmuri11', monospace; padding: 8px 10px; background: rgba(28,36,60,0.82); border: 1.5px solid #8a6d4b; color: #fff; cursor: pointer; }
-  .reply-btn:hover { background: rgba(168,54,36,0.85); border-color: #ffe082; }
-  .r-nat { font-size: 14px; font-weight: 900; color: #fff; display: block; }
+  /* 🃏 단어·숙어 뒤집기 암기 카드 칩 + AI 새 문장 만들기 */
+  .vocab-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(255,224,130,0.28); }
+  .v-chip {
+    font-family: 'Galmuri11', monospace; font-size: 10.5px; padding: 4px 8px; border-radius: 999px;
+    background: rgba(15,23,42,0.85); border: 1px solid #d4a359; color: #fef0c7; cursor: pointer;
+    transition: transform 0.16s, background 0.16s, border-color 0.16s; text-align: left; line-height: 1.35;
+  }
+  .v-chip:hover { border-color: #ffe066; transform: translateY(-1px); }
+  .v-chip .vc-back { display: none; color: #a7f3d0; }
+  .v-chip .vc-back b { color: #fde047; }
+  .v-chip.flipped { background: rgba(20,83,45,0.88); border-color: #86efac; border-radius: 8px; }
+  .v-chip.flipped .vc-front { display: none; }
+  .v-chip.flipped .vc-back { display: inline; }
+  .v-chip.ai-gen { background: rgba(91,33,182,0.75); border-color: #d8b4fe; color: #f5d0fe; }
+  .v-chip.ai-gen:hover { background: rgba(126,34,206,0.92); border-color: #fde047; }
+
+  #chat-choices { padding: 9px 10px 11px; border-top: 1px dashed rgba(224,179,90,0.4); background: rgba(10,14,26,0.58); display: flex; flex-direction: column; gap: 6px; }
+  .reply-btn { text-align: left; font-family: 'Galmuri11', monospace; padding: 8px 10px; background: rgba(28,36,60,0.84); border: 1.5px solid #8a6d4b; color: #fff; cursor: pointer; }
+  .reply-btn:hover { background: rgba(168,54,36,0.86); border-color: #ffe082; }
+  .r-nat { font-size: 13.5px; font-weight: 900; color: #fff; display: block; line-height: 1.38; }
   .r-rd { font-size: 10px; color: #ffd166; display: block; margin-top: 2px; }
   .r-ko { font-size: 11px; font-weight: 700; color: #bfe8f7; display: block; margin-top: 2px; }
 
-  #ai-bar { display: none; flex-direction: column; gap: 6px; padding: 9px 10px; border-top: 1.5px solid #a855f7; background: rgba(24,15,40,0.85); }
+  #ai-bar { display: none; flex-direction: column; gap: 6px; padding: 9px 10px; border-top: 1.5px solid #a855f7; background: rgba(24,15,40,0.88); }
   #ai-bar.active { display: flex; }
   .ai-row { display: flex; gap: 6px; }
   #ai-input { flex: 1; font-family: 'Galmuri11', monospace; font-size: 12px; padding: 8px; background: #10091c; border: 1.5px solid #c084fc; color: #fff; outline: none; user-select: text; }
@@ -187,12 +207,13 @@
   .ai-chip { font-family: 'Galmuri11', monospace; font-size: 10px; padding: 4px 8px; background: rgba(126,34,206,0.38); border: 1px solid #c084fc; color: #f3e8ff; border-radius: 999px; cursor: pointer; }
 
   @media (max-width: 760px) {
-    #chat-window { top: auto !important; bottom: 8px !important; left: 8px !important; right: 8px !important; width: calc(100% - 16px) !important; max-height: 44vh !important; background: rgba(12,16,30,0.46) !important; }
-    #chat-log { max-height: 21vh !important; padding: 7px !important; }
-    .b-nat { font-size: 14.5px !important; }
+    #chat-window { top: auto !important; bottom: 8px !important; left: 8px !important; right: 8px !important; width: calc(100% - 16px) !important; max-height: 46vh !important; background: rgba(12,16,30,0.48) !important; }
+    #chat-log { max-height: 22vh !important; padding: 7px !important; }
+    .b-nat { font-size: 14px !important; }
+    .v-chip { font-size: 9.5px; padding: 3px 6px; }
   }
 
-  /* 4. 모달들 (소원 빌기 세레모니 / 2027 타임캡슐 / AI키 설정) */
+  /* 4. 모달들 */
   .modal-bg { position: fixed; inset: 0; z-index: 140; background: rgba(7,10,20,0.82); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 16px; touch-action: pan-y; }
   .modal-bg.open { display: flex; }
   .v-modal { width: min(600px, 100%); max-height: 90vh; overflow-y: auto; background: #141a2e; border: 3px solid #e0b35a; outline: 2px solid #4d3b27; outline-offset: 4px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.75); }
@@ -217,8 +238,8 @@
 <section id="title-ui">
   <div class="t-top">
     <div class="t-brand">
-      <h1>🌅 2027 세계 10대 일출 소원 투어</h1>
-      <p>지구본을 돌려 10개국 일출 명소에서 현지 의상·캐롤·현지어로 2027년 소원을 빌어보세요!</p>
+      <h1>🌅 2027 세계 10대 일출 소원 투어 v2</h1>
+      <p>지구본을 돌려 10개국 고유 지형·캐롤·성우 TTS·B1~B2 실전 회화로 2027 소원을 빌어보세요!</p>
     </div>
     <div class="t-tools">
       <input id="nick-input" class="t-nick" type="text" maxlength="10" value="제씨" onchange="saveProfile()" />
@@ -240,10 +261,10 @@
     </div>
 
     <div class="city-preview" id="city-preview">
-      <div class="cp-head"><span id="cp-name">🇰🇷 정동진 (한국)</span><span class="cp-tag" id="cp-lang">한국어</span></div>
+      <div class="cp-head"><span id="cp-name">🇰🇷 정동진 (한국)</span><span class="cp-tag" id="cp-lang">한국어 · B1~B2</span></div>
       <div class="cp-row" id="cp-outfit">👗 의상: 까만 롱패딩 + 빨간 목도리</div>
       <div class="cp-row" id="cp-ceremony">🕯️ 세레모니: 동해 바다 향해 소원 외치기</div>
-      <div class="cp-row" id="cp-song">🎵 음악: 아리랑 오르골 & 새해 타종</div>
+      <div class="cp-row" id="cp-song">🎵 자동 배경음악: 전통 아리랑 오르골</div>
       <button class="cp-go" id="cp-go-btn" onclick="launchSelectedCity()">✈️ 이 명소로 출발하기!</button>
     </div>
   </div>
@@ -256,8 +277,8 @@
   <div class="hud-top">
     <div class="retro-panel j-mini" onclick="openCapsuleModal()">
       <div class="jm-head"><span id="hud-city-name">🇰🇷 정동진</span><span>[타임캡슐]</span></div>
-      <div class="jm-row"><span>🗣️ 현지어</span><span class="jm-val" id="hud-lang-done">0 / 1</span></div>
-      <div class="jm-row"><span>🎯 명소 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span></div>
+      <div class="jm-row"><span>🗣️ 고급 회화</span><span class="jm-val" id="hud-lang-done">0 / 1</span></div>
+      <div class="jm-row"><span>🎯 고유 미션</span><span class="jm-val" id="hud-miss-done">0 / 1</span></div>
       <div class="jm-row"><span>🕯️ 2027 소원</span><span class="jm-val" id="hud-wish-done">미완료</span></div>
       <div class="jm-row" style="border-top:1px dashed #6b5944;margin-top:4px;padding-top:3px;color:#ffe082;"><span>⭐ 총점</span><span id="hud-score">0점</span></div>
     </div>
@@ -265,7 +286,7 @@
     <div class="compass-bar">
       <div class="c-circle"><span id="compass-arrow">▲</span></div>
       <div class="c-txt">
-        <span id="goal-hint">10m 전망대로 올라가 일출을 감상하세요!</span>
+        <span id="goal-hint">현지인을 만나 노래 이야기와 고급 회화를 나눠보세요!</span>
         <span class="c-dist" id="goal-dist">화살표 방향을 따라가 보세요!</span>
       </div>
     </div>
@@ -282,7 +303,7 @@
   </div>
 
   <div id="joy-zone"><div id="joy-knob"></div></div>
-  <div class="pc-hint"><b>이동:</b> WASD/방향키 · <b>달리기:</b> Shift · <b>점프:</b> Space<br><b>시점:</b> 드래그/휠 · <b>대화·소원:</b> E 키</div>
+  <div class="pc-hint"><b>이동:</b> WASD/방향키 · <b>달리기:</b> Shift · <b>점프:</b> Space<br><b>시점:</b> 드래그/휠 · <b>대화·미션·소원:</b> E 키</div>
 
   <div class="move-actions">
     <button id="action-btn" onclick="triggerInteract()">💬 상호작용 [E]</button>
@@ -293,12 +314,15 @@
   </div>
 </div>
 
-<!-- 3. 다국어 대화창 -->
+<!-- 3. 다국어 고급 회화 대화창 -->
 <div id="chat-window">
   <div class="chat-head">
-    <div class="chat-npc" id="chat-title">현지인</div>
+    <div class="chat-title-wrap">
+      <div class="chat-npc" id="chat-title">현지인</div>
+      <span id="tts-badge">🔊 원어민 음성</span>
+    </div>
     <div class="chat-btns">
-      <button class="c-sbtn" id="speed-btn" onclick="toggleSpeed()">🐢 느리게</button>
+      <button class="c-sbtn" id="speed-btn" onclick="toggleSpeed()">🎵 보통</button>
       <button class="c-aibtn" id="ai-toggle" onclick="toggleAiMode()">🤖 AI</button>
       <button class="c-sbtn" id="ko-toggle" onclick="toggleKo()">자막 ON</button>
       <button class="c-xbtn" onclick="closeChat()">✕ 나가기</button>
@@ -309,13 +333,13 @@
   <div id="ai-bar">
     <div id="ai-chips"></div>
     <div class="ai-row">
-      <input id="ai-input" type="text" placeholder="현지인에게 자유롭게 물어보세요! (눈/불꽃놀이 요청 가능)" onkeydown="if(event.key==='Enter') sendAiChat()" />
+      <input id="ai-input" type="text" placeholder="현지인에게 자유롭게 물어보세요! (불꽃놀이/눈/맑음 요청 가능)" onkeydown="if(event.key==='Enter') sendAiChat()" />
       <button class="ai-send" onclick="sendAiChat()">전송</button>
     </div>
   </div>
 </div>
 
-<!-- 4. 10m 전망대 2027 소원 세레모니 모달 -->
+<!-- 4. 2027 소원 세레모니 모달 -->
 <div class="modal-bg" id="wish-modal" onclick="if(event.target===this) closeWishModal()">
   <div class="v-modal" style="text-align:center;">
     <div class="vm-head"><h2 id="wm-title">🌅 2027년 소원 빌기</h2><button class="c-xbtn" onclick="closeWishModal()">✕</button></div>
@@ -328,7 +352,7 @@
   </div>
 </div>
 
-<!-- 5. 2027 소원 타임캡슐 & 10개국 새해 인사 모달 -->
+<!-- 5. 2027 소원 타임캡슐 모달 -->
 <div class="modal-bg" id="capsule-modal" onclick="if(event.target===this) closeCapsuleModal()">
   <div class="v-modal">
     <div class="vm-head"><h2>📜 2027 세계 일출 소원 타임캡슐</h2><button class="c-xbtn" onclick="closeCapsuleModal()">✕ 닫기</button></div>
@@ -340,12 +364,14 @@
   </div>
 </div>
 
-<!-- 6. 무료 Gemini AI 키 모달 -->
+<!-- 6. 무료 Gemini AI + 성우 TTS 키 모달 -->
 <div class="modal-bg" id="ai-modal" onclick="if(event.target===this) closeAiModal()">
   <div class="v-modal">
-    <div class="vm-head"><h2>🤖 무료 Gemini AI 10개국어 대화 설정</h2><button class="c-xbtn" onclick="closeAiModal()">✕ 닫기</button></div>
+    <div class="vm-head"><h2>🤖 무료 Gemini AI · 실제 성우 TTS 설정</h2><button class="c-xbtn" onclick="closeAiModal()">✕</button></div>
     <p style="font-size:12px;color:#e9d5ff;line-height:1.7;margin-bottom:10px;">
-      대만 게임에서 쓰시던 <b>무료 Gemini API 키</b>를 그대로 넣으시면 10개국 현지인들과 실시간 현지어 대화 + 눈/불꽃놀이 제어가 열립니다! (브라우저에만 안전 보관)
+      대만 게임에서 쓰시던 <b>무료 Gemini API 키</b>를 딱 1번만 넣으시면(같은 주소라면 자동 공유!):<br>
+      ① <b>실제 원어민 성우 TTS</b>(나라별 성우 + 자동 캐싱)<br>
+      ② <b>10개국 자유대화 + AI 새 문장 만들기 + 눈/불꽃놀이 제어</b>가 모두 열립니다! (브라우저에만 안전 보관)
     </p>
     <input id="ai-key-input" class="ws-input" style="font-family:monospace;margin-bottom:12px;" type="password" placeholder="AIzaSy..." />
     <div style="display:flex;gap:8px;justify-content:center;">
@@ -356,10 +382,10 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js"></script>
-<script src="core3d.js"></script>
-<script src="places_1.js"></script>
-<script src="places_2.js"></script>
-<script src="places_3.js"></script>
+<script src="engine.js?v=2"></script>
+<script src="core3d.js?v=2"></script>
+<script src="places_1.js?v=2"></script>
+<script src="places_2.js?v=2"></script>
+<script src="places_3.js?v=2"></script>
 </body>
 </html>
